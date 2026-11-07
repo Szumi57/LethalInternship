@@ -43,6 +43,7 @@ namespace LethalInternship.Patches.Utils
         public static readonly MethodInfo IsAnyMenuOpenedMethod = SymbolExtensions.GetMethodInfo(() => IsAnyMenuOpened());
         public static readonly MethodInfo DropAllItemsIfInternMethod = SymbolExtensions.GetMethodInfo(() => DropAllItemsIfIntern(new PlayerControllerB()));
         public static readonly MethodInfo BushWolfEnemyCheckIfHitInternMethod = SymbolExtensions.GetMethodInfo(() => BushWolfEnemyCheckIfHitIntern(new BushWolfEnemy(), new PlayerControllerB()));
+        public static readonly MethodInfo IsEnemyAIInternMethod = SymbolExtensions.GetMethodInfo(() => IsEnemyAIIntern((EnemyAI)new object()));
 
         public static readonly MethodInfo GetGameobjectMethod = AccessTools.PropertyGetter(typeof(UnityEngine.Component), "gameObject");
 
@@ -326,6 +327,22 @@ namespace LethalInternship.Patches.Utils
                 bushWolfEnemy.DodgedEnemyHitServerRpc();
             }
             return true;
+        }
+
+        private static bool IsEnemyAIIntern(EnemyAI enemyAI)
+        {
+            Debug.Log($"? IsEnemyAIIntern enemyAI {enemyAI.name} {enemyAI is IInternAI}");
+            NetworkObject component = enemyAI.gameObject.GetComponent<NetworkObject>();
+            if (component != null && component.IsSpawned)
+            {
+                Debug.Log($"? {enemyAI.name}  NetworkObjectId {component.NetworkObjectId} DestroyWithScene {component.DestroyWithScene}");
+            }
+            //NetworkObject no = StartOfRound.Instance.localPlayerController.gameObject.GetComponent<NetworkObject>();
+            //if (no != null && no.IsSpawned)
+            //{
+            //    Debug.Log($"? localPlayerController  NetworkObjectId {no.NetworkObjectId} DestroyWithScene {no.DestroyWithScene}");
+            //}
+            return enemyAI is IInternAI;
         }
 
         // Other utils

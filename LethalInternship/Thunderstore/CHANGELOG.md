@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.0 [Alpha] - 2026--
+### Fixed
+
 ## 0.24.4 [Alpha] - 2026-11-07
 ### Fixed
 - Fix body not trackable for ship teleporter, thanks DravenXD (issue [#121](https://github.com/Szumi57/LethalInternship/issues/121))

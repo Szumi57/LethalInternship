@@ -1,6 +1,10 @@
 ﻿using HarmonyLib;
+using LethalInternship.Patches.Utils;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 
 namespace LethalInternship.Patches.GameEnginePatches
 {
@@ -12,7 +16,7 @@ namespace LethalInternship.Patches.GameEnginePatches
         /// </summary>
         [HarmonyPatch("LoadNewLevel")]
         [HarmonyPrefix]
-        public static bool LoadNewLevel_Postfix(RoundManager __instance)
+        static bool LoadNewLevel_Postfix(RoundManager __instance)
         {
             if (!DebugConst.SPAWN_BUSH_WOLVES_FOR_DEBUG)
             {
@@ -57,6 +61,53 @@ namespace LethalInternship.Patches.GameEnginePatches
                 }
                 PluginLoggerHook.LogDebug?.Invoke($"dungeonFlowTypes {intWithRarity.id} {intWithRarity.rarity}");
             }
+        }
+
+        [HarmonyPatch("UnloadSceneObjectsEarly")]
+        [HarmonyTranspiler]
+        static IEnumerable<CodeInstruction> UnloadSceneObjectsEarly_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+        {
+            var startIndex = -1;
+            var codes = new List<CodeInstruction>(instructions);
+
+            // ----------------------------------------------------------------------
+            for (var i = 0; i < codes.Count - 4; i++)
+            {
+                if (codes[i].ToString().StartsWith("ldloc.0") // 21
+                    && codes[i + 1].ToString().StartsWith("ldloc.3")
+                    && codes[i + 2].ToString().StartsWith("ldelem.ref")
+                    && codes[i + 3].ToString().StartsWith("ldfld Unity.Netcode.NetworkObject EnemyAI::thisNetworkObject")
+                    && codes[i + 4].ToString().StartsWith("callvirt bool Unity.Netcode.NetworkObject::get_IsSpawned()"))
+                {
+                    startIndex = i;
+                    break;
+                }
+            }
+            if (startIndex > -1)
+            {
+                codes[startIndex].opcode = OpCodes.Nop;
+                codes[startIndex].operand = null;
+
+                List<CodeInstruction> codesToAdd = new List<CodeInstruction>
+                {
+                    new CodeInstruction(OpCodes.Ldloc_0),
+                    new CodeInstruction(OpCodes.Ldloc_3),
+                    new CodeInstruction(OpCodes.Ldelem_Ref),
+                    new CodeInstruction(OpCodes.Call, PatchesUtil.IsEnemyAIInternMethod),
+                    new CodeInstruction(OpCodes.Brtrue_S, codes[41].labels[0]), // label 4 loop add i++
+
+                    new CodeInstruction(OpCodes.Ldloc_0) // continue code for loop get network object etc
+                };
+                codes.InsertRange(startIndex + 1, codesToAdd);
+
+                startIndex = -1;
+            }
+            else
+            {
+                PluginLoggerHook.LogError?.Invoke($"LethalInternship.Patches.GameEnginePatches.RoundManagerPatch.UnloadSceneObjectsEarly_Transpiler could not ignore interns when despawning enemies.");
+            }
+
+            return codes.AsEnumerable();
         }
     }
 }

@@ -1,9 +1,7 @@
 ﻿using GameNetcodeStuff;
 using LethalInternship.Core.Interns.AI;
 using LethalInternship.SharedAbstractions.Enums;
-using LethalInternship.SharedAbstractions.Hooks.ModelReplacementAPIHooks;
 using LethalInternship.SharedAbstractions.Interns;
-using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
 using Unity.Netcode;
 
 namespace LethalInternship.Core.Managers
@@ -59,7 +57,10 @@ namespace LethalInternship.Core.Managers
                 }
 
                 // Teleport intern to avoid items dropped to count in ship
-                internAI.TeleportIntern(new UnityEngine.Vector3(0f, 0f, 0f));
+                // internAI.TeleportIntern(new UnityEngine.Vector3(0f, 0f, 0f));
+
+
+                internAI.TeleportIntern(StartOfRound.Instance.localPlayerController.transform.position);
 
                 // Save weapon before dropping items
                 GrabbableObject? heldWeapon = internAI.HeldItems.GetHeldWeapon();
@@ -107,37 +108,37 @@ namespace LethalInternship.Core.Managers
 
                 internController = internAI.NpcController.Npc;
 
-                DisableInternControllerModel(internController.gameObject, internController, enable: false, disableLocalArms: false);
-                if (PluginRuntimeProvider.Context.IsModModelReplacementAPILoaded)
-                {
-                    ModelReplacementAPIHook.RemoveInternModelReplacement?.Invoke(internAI, forceRemove: false);
-                }
+                //DisableInternControllerModel(internController.gameObject, internController, enable: false, disableLocalArms: false);
+                //if (PluginRuntimeProvider.Context.IsModModelReplacementAPILoaded)
+                //{
+                //    ModelReplacementAPIHook.RemoveInternModelReplacement?.Invoke(internAI, forceRemove: false);
+                //}
 
-                if (internController.isPlayerDead
-                    || !internController.isPlayerControlled)
-                {
-                    continue;
-                }
+                //if (internController.isPlayerDead
+                //    || !internController.isPlayerControlled)
+                //{
+                //    continue;
+                //}
 
-                internController.isPlayerControlled = false;
-                internController.localVisor.position = internController.playersManager.notSpawnedPosition.position;
-                internController.transform.position = internController.playersManager.notSpawnedPosition.position;
+                //internController.isPlayerControlled = false;
+                //internController.localVisor.position = internController.playersManager.notSpawnedPosition.position;
+                //internController.transform.position = internController.playersManager.notSpawnedPosition.position;
 
                 IInternIdentity? internIdentity = GetIdentityAssociatedWithBody(internAI.Npc);
                 if (internIdentity != null) internIdentity.Status = EnumStatusIdentity.ToDrop;
 
-                instanceSOR.allPlayerObjects[internController.playerClientId].SetActive(false);
+                //instanceSOR.allPlayerObjects[internController.playerClientId].SetActive(false);
             }
 
-            if (PluginRuntimeProvider.Context.IsModModelReplacementAPILoaded)
-            {
-                ModelReplacementAPIHook.CleanListBodyReplacementOnDeadBodies?.Invoke();
-            }
+            //if (PluginRuntimeProvider.Context.IsModModelReplacementAPILoaded)
+            //{
+            //    ModelReplacementAPIHook.CleanListBodyReplacementOnDeadBodies?.Invoke();
+            //}
 
-            if (HeldInternsLocalPlayer != null)
-            {
-                HeldInternsLocalPlayer.Clear();
-            }
+            //if (HeldInternsLocalPlayer != null)
+            //{
+            //    HeldInternsLocalPlayer.Clear();
+            //}
         }
 
         #endregion

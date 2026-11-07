@@ -497,8 +497,14 @@ namespace LethalInternship.Core.Interns.AI
         public DoorLock? GetDoorIfWantsToOpen()
         {
             Vector3 npcBodyPos = NpcController.Npc.thisController.transform.position;
-            foreach (var door in doorLocksArray.Where(x => !x.isLocked))
+            foreach (var door in doorLocksArray)
             {
+                if (door == null
+                    || door.isLocked)
+                {
+                    continue;
+                }
+
                 if ((door.transform.position - npcBodyPos).sqrMagnitude < Const.DISTANCE_NPCBODY_FROM_DOOR * Const.DISTANCE_NPCBODY_FROM_DOOR)
                 {
                     return door;
