@@ -58,30 +58,28 @@ namespace LethalInternship.Core.Managers
 
                 // Teleport intern to avoid items dropped to count in ship
                 // internAI.TeleportIntern(new UnityEngine.Vector3(0f, 0f, 0f));
-
-
-                internAI.TeleportIntern(StartOfRound.Instance.localPlayerController.transform.position);
+                //internAI.TeleportIntern(StartOfRound.Instance.localPlayerController.transform.position);
 
                 // Save weapon before dropping items
-                GrabbableObject? heldWeapon = internAI.HeldItems.GetHeldWeapon();
-                if (heldWeapon != null)
-                {
-                    int itemId = 0;
-                    for (int i = 0; i < StartOfRound.Instance.allItemsList.itemsList.Count; i++)
-                    {
-                        if (StartOfRound.Instance.allItemsList.itemsList[i].itemName == heldWeapon.itemProperties.itemName)
-                        {
-                            itemId = i;
-                            break;
-                        }
-                    }
+                //GrabbableObject? heldWeapon = internAI.HeldItems.GetHeldWeapon();
+                //if (heldWeapon != null)
+                //{
+                //    int itemId = 0;
+                //    for (int i = 0; i < StartOfRound.Instance.allItemsList.itemsList.Count; i++)
+                //    {
+                //        if (StartOfRound.Instance.allItemsList.itemsList[i].itemName == heldWeapon.itemProperties.itemName)
+                //        {
+                //            itemId = i;
+                //            break;
+                //        }
+                //    }
 
-                    IInternIdentity? internIdentity = GetIdentityAssociatedWithBody(internAI.Npc);
-                    if (internIdentity != null)
-                        internIdentity.UpdateItemsInInventory(new int[] { itemId });
-                }
-                // Drop all items + weapon
-                internAI.DropAllItems(EnumOptionsGetItems.All, waitBetweenItems: false);
+                //    IInternIdentity? internIdentity = GetIdentityAssociatedWithBody(internAI.Npc);
+                //    if (internIdentity != null)
+                //        internIdentity.UpdateItemsInInventory(new int[] { itemId });
+                //}
+                //// Drop all items + weapon
+                //internAI.DropAllItems(EnumOptionsGetItems.All, waitBetweenItems: false);
             }
         }
 
@@ -106,7 +104,7 @@ namespace LethalInternship.Core.Managers
                     continue;
                 }
 
-                internController = internAI.NpcController.Npc;
+                //internController = internAI.NpcController.Npc;
 
                 //DisableInternControllerModel(internController.gameObject, internController, enable: false, disableLocalArms: false);
                 //if (PluginRuntimeProvider.Context.IsModModelReplacementAPILoaded)

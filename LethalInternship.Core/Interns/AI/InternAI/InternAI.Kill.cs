@@ -235,7 +235,7 @@ namespace LethalInternship.Core.Interns.AI
             NpcController.Npc.overridePhysicsParent = null;
             NpcController.Npc.lastSyncedPhysicsParent = null;
             NpcController.CurrentInternPhysicsRegions.Clear();
-            ReParentIntern(NpcController.Npc.playersManager.playersContainer);
+            NpcController.Npc.transform.SetParent(NpcController.Npc.playersManager.playersContainer);
 
             DropAllItems(EnumOptionsGetItems.All, waitBetweenItems: false);
 

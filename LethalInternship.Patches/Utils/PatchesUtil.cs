@@ -335,7 +335,7 @@ namespace LethalInternship.Patches.Utils
             NetworkObject component = enemyAI.gameObject.GetComponent<NetworkObject>();
             if (component != null && component.IsSpawned)
             {
-                Debug.Log($"? {enemyAI.name}  NetworkObjectId {component.NetworkObjectId} DestroyWithScene {component.DestroyWithScene}");
+                //Debug.Log($"? {enemyAI.name}  NetworkObjectId {component.NetworkObjectId} DestroyWithScene {component.DestroyWithScene}");
             }
             //NetworkObject no = StartOfRound.Instance.localPlayerController.gameObject.GetComponent<NetworkObject>();
             //if (no != null && no.IsSpawned)

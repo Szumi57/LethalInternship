@@ -298,6 +298,7 @@ namespace LethalInternship
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.EnemyAICollisionDetectPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.EnemyAIPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.PlayerControllerBPatch"));
+            _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.PlayerPhysicsRegionPatch"));
 
             patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.PlayerControllerBUtils")?.GetMethod("Init")?.Invoke(null, null);
 

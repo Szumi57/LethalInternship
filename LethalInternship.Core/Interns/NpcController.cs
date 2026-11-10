@@ -88,7 +88,6 @@ namespace LethalInternship.Core.Interns
         public TimedUpdateBillboardLookAtCheck UpdateBillboardLookAtTimedCheck = null!;
 
         public List<PlayerPhysicsRegion> currentInternPhysicsRegions = new List<PlayerPhysicsRegion>();
-
         //Audio
         private OccludeAudio occludeAudioComponent = null!;
         private AudioLowPassFilter audioLowPassFilterComponent = null!;
@@ -1594,127 +1593,140 @@ namespace LethalInternship.Core.Interns
             Npc.previousElevatorPosition = Npc.playersManager.elevatorTransform.position;
 
             if (NetworkManager.Singleton == null)
-            {
                 return;
-            }
 
             UpdateBillboard();
-
-            // Physics regions
-            //int priority = 0;
-            //Transform? transform = null;
-            //for (int i = 0; i < CurrentInternPhysicsRegions.Count; i++)
-            //{
-            //    if (CurrentInternPhysicsRegions[i].priority > priority)
-            //    {
-            //        priority = CurrentInternPhysicsRegions[i].priority;
-            //        transform = CurrentInternPhysicsRegions[i].physicsTransform;
-            //    }
-            //}
-            //if (Npc.isInElevator && priority <= 0)
-            //{
-            //    transform = null;
-            //}
-            //Npc.physicsParent = transform;
-
-            //if (Npc.physicsParent != null)
-            //{
-            //    ReParentNotSpawnedTransform(Npc.physicsParent);
-            //}
-            //else
-            //{
-            //    if (Npc.isInElevator)
-            //    {
-            //        ReParentNotSpawnedTransform(Npc.playersManager.elevatorTransform);
-            //        if (!InternAIController.AreHandsFree())
-            //        {
-            //            Npc.SetItemInElevator(Npc.isInHangarShipRoom, Npc.isInElevator, InternAIController.HeldItem);
-            //        }
-            //    }
-            //    else
-            //    {
-            //        if (!IsControllerInCruiser)
-            //        {
-            //            ReParentNotSpawnedTransform(Npc.playersManager.playersContainer);
-            //        }
-            //    }
-            //}
 
             // Health regen
             InternAIController.HealthRegen();
 
-            if (InternAIController.IsClientOwnerOfIntern())
+            if (!InternAIController.IsClientOwnerOfIntern())
+                return;
+
+            // Physics regions
+            int priority = 0;
+            Transform? transform = null;
+            NetworkObject? networkObject = null;
+            for (int i = 0; i < CurrentInternPhysicsRegions.Count; i++)
             {
-                InternRotationAndLookUpdate();
-
-                if (Npc.isPlayerControlled && !Npc.isPlayerDead)
+                if (CurrentInternPhysicsRegions[i].priority > priority)
                 {
-                    if (GameNetworkManager.Instance != null)
-                    {
-                        float distMaxBeforeUpdating;
-                        if (Npc.inSpecialInteractAnimation)
-                        {
-                            distMaxBeforeUpdating = 0.06f;
-                        }
-                        else if (IsRealPlayerClose(Npc.transform.position, 10f))
-                        {
-                            distMaxBeforeUpdating = 0.1f;
-                        }
-                        else
-                        {
-                            distMaxBeforeUpdating = 0.24f;
-                        }
+                    priority = CurrentInternPhysicsRegions[i].priority;
+                    transform = CurrentInternPhysicsRegions[i].physicsTransform;
+                    networkObject = CurrentInternPhysicsRegions[i].parentNetworkObject;
+                }
+            }
+            if (Npc.isInElevator && priority <= 0)
+            {
+                transform = null;
+            }
+            Npc.physicsParent = transform;
 
-                        if ((Npc.oldPlayerPosition - Npc.transform.localPosition).sqrMagnitude > distMaxBeforeUpdating * distMaxBeforeUpdating
-                            || UpdatePositionForNewlyJoinedClient)
-                        {
-                            UpdatePositionForNewlyJoinedClient = false;
-                            if (!Npc.playersManager.newGameIsLoading)
-                            {
-                                InternAIController.SyncUpdateInternPosition(Npc.thisPlayerBody.localPosition, Npc.isInElevator, Npc.isInHangarShipRoom, Npc.isExhausted, IsTouchingGround);
-                                Npc.serverPlayerPosition = Npc.transform.localPosition;
-                                Npc.oldPlayerPosition = Npc.serverPlayerPosition;
-                            }
-                        }
+            if (Npc.physicsParent != null
+                && Npc.physicsParent != Npc.lastSyncedPhysicsParent)
+            {
+                Npc.lastSyncedPhysicsParent = Npc.physicsParent;
+                Npc.transform.SetParent(Npc.physicsParent);
+                Debug.Log($"+ intern {Npc.playerUsername} reparent to physicsParent {Npc.physicsParent.name}");
+            }
+            else
+            {
+                if (Npc.lastSyncedPhysicsParent != null)
+                {
+                    Npc.lastSyncedPhysicsParent = null;
+                    Npc.transform.SetParent(Npc.playersManager.playersContainer);
+                    Debug.Log($"- intern {Npc.playerUsername} reparent to playersContainer, physicsParent null");
+                }
 
-                        if (grabbedObjectValidated)
-                        {
-                            InternAIController.UpdateItemOffsetsWhileHeld();
-                        }
-                    }
-
-                    float num2 = 1f;
-                    //if (Npc.drunkness > 0.02f)
+                // In ship ?
+                if (Npc.isInElevator
+                    && Npc.transform.parent != Npc.playersManager.elevatorTransform)
+                {
+                    Npc.transform.SetParent(Npc.playersManager.elevatorTransform);
+                    Debug.Log($"+ intern {Npc.playerUsername} reparent to elevatorTransform");
+                }
+                else if (!Npc.isInElevator
+                        && Npc.transform.parent == Npc.playersManager.elevatorTransform)
+                {
+                    Npc.transform.SetParent(Npc.playersManager.playersContainer);
+                    Debug.Log($"- intern {Npc.playerUsername} reparent to playersContainer, not in elevator");
+                    //if (!IsControllerInCruiser)
                     //{
-                    //    num2 *= Mathf.Abs(StartOfRound.Instance.drunknessSpeedEffect.Evaluate(Npc.drunkness) - 1.25f);
+                    //    ReParentNotSpawnedTransform(Npc.playersManager.playersContainer);
                     //}
-                    if (Npc.isSprinting)
+                }
+            }
+
+            //
+            InternRotationAndLookUpdate();
+
+            if (Npc.isPlayerControlled && !Npc.isPlayerDead)
+            {
+                if (GameNetworkManager.Instance != null)
+                {
+                    float distMaxBeforeUpdating;
+                    if (Npc.inSpecialInteractAnimation)
                     {
-                        // Cut exhaustion for now
-                        //Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * Npc.carryWeight * num2, 0f, 1f);
+                        distMaxBeforeUpdating = 0.06f;
                     }
-                    //else if (Npc.isMovementHindered > 0)
-                    //{
-                    //    if (IsWalking)
-                    //    {
-                    //        Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * num2 * 0.5f, 0f, 1f);
-                    //    }
-                    //}
+                    else if (IsRealPlayerClose(Npc.transform.position, 10f))
+                    {
+                        distMaxBeforeUpdating = 0.1f;
+                    }
                     else
                     {
-                        //if (!IsWalking)
-                        //{
-                        Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 4f) * num2, 0f, 1f);
-                        //}
-                        //else
-                        //{
-                        //    Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 9f) * num2, 0f, 1f);
-                        //}
-                        //if (Npc.isExhausted && Npc.sprintMeter > 0.2f)
-                        //{
-                        //    Npc.isExhausted = false;
-                        //}
+                        distMaxBeforeUpdating = 0.24f;
                     }
+
+                    if ((Npc.oldPlayerPosition - Npc.transform.localPosition).sqrMagnitude > distMaxBeforeUpdating * distMaxBeforeUpdating
+                        || UpdatePositionForNewlyJoinedClient)
+                    {
+                        UpdatePositionForNewlyJoinedClient = false;
+                        if (!Npc.playersManager.newGameIsLoading)
+                        {
+                            InternAIController.SyncUpdateInternPosition(Npc.thisPlayerBody.localPosition, Npc.isInElevator, Npc.isInHangarShipRoom, Npc.isExhausted, IsTouchingGround);
+                            Npc.serverPlayerPosition = Npc.transform.localPosition;
+                            Npc.oldPlayerPosition = Npc.serverPlayerPosition;
+                        }
+                    }
+
+                    if (grabbedObjectValidated)
+                    {
+                        InternAIController.UpdateItemOffsetsWhileHeld();
+                    }
+                }
+
+                float num2 = 1f;
+                //if (Npc.drunkness > 0.02f)
+                //{
+                //    num2 *= Mathf.Abs(StartOfRound.Instance.drunknessSpeedEffect.Evaluate(Npc.drunkness) - 1.25f);
+                //}
+                if (Npc.isSprinting)
+                {
+                    // Cut exhaustion for now
+                    //Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * Npc.carryWeight * num2, 0f, 1f);
+                }
+                //else if (Npc.isMovementHindered > 0)
+                //{
+                //    if (IsWalking)
+                //    {
+                //        Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * num2 * 0.5f, 0f, 1f);
+                //    }
+                //}
+                else
+                {
+                    //if (!IsWalking)
+                    //{
+                    Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 4f) * num2, 0f, 1f);
+                    //}
+                    //else
+                    //{
+                    //    Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 9f) * num2, 0f, 1f);
+                    //}
+                    //if (Npc.isExhausted && Npc.sprintMeter > 0.2f)
+                    //{
+                    //    Npc.isExhausted = false;
+                    //}
                 }
             }
             //if (!Npc.inSpecialInteractAnimation && Npc.localArmsMatchCamera)

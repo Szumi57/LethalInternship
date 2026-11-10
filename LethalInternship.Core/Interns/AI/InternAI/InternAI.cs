@@ -15,7 +15,6 @@ using UnityEngine;
 using UnityEngine.AI;
 using Component = UnityEngine.Component;
 using Object = UnityEngine.Object;
-using Vector2 = UnityEngine.Vector2;
 using Vector3 = UnityEngine.Vector3;
 
 namespace LethalInternship.Core.Interns.AI
@@ -392,83 +391,25 @@ namespace LethalInternship.Core.Interns.AI
                 return;
             }
 
-            // Update movement
-            float x;
-            float z;
-            if (NpcController.HasToMove)
-            {
-                Vector2 vector2 = new Vector2(NpcController.MoveVector.x, NpcController.MoveVector.z);
-                agent.speed = PluginRuntimeProvider.Context.Config.InternSpeed * vector2.magnitude;
-
-                if (!NpcController.Npc.isClimbingLadder
-                    && !NpcController.Npc.inSpecialInteractAnimation
-                    && !NpcController.Npc.enteringSpecialAnimation)
-                {
-                    // Npc is following ai agent position that follows destination path
-                    NpcController.SetTurnBodyTowardsDirectionWithPosition(transform.position);
-                }
-
-                x = Mathf.Lerp(NpcController.Npc.transform.position.x, transform.position.x, 0.075f);
-                z = Mathf.Lerp(NpcController.Npc.transform.position.z, transform.position.z, 0.075f);
-            }
-            else
-            {
-                SetAgent(enabled: false);
-                x = Mathf.Lerp(NpcController.Npc.transform.position.x + NpcController.MoveVector.x * Time.deltaTime, transform.position.x, 0.075f);
-                z = Mathf.Lerp(NpcController.Npc.transform.position.z + NpcController.MoveVector.z * Time.deltaTime, transform.position.z, 0.075f);
-            }
-
-            // Movement free (falling from bridge, jetpack, tulip snake taking off...)
-            bool shouldFreeMovement = ShouldFreeMovement();
-
-            // Update position
-            if (shouldFreeMovement
-                || StateControllerMovement == EnumStateControllerMovement.Free)
-            {
-                StateControllerMovement = EnumStateControllerMovement.Free;
-                //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} falling ! NpcController.Npc.transform.position {NpcController.Npc.transform.position} MoveVector {NpcController.MoveVector}");
-                NpcController.Npc.transform.position = NpcController.Npc.transform.position + NpcController.MoveVector * Time.deltaTime;
-
-                // Stop the free falling through the map
-                if (NpcController.Npc.transform.position.y < -500f)
-                {
-                    var closestNode = allAINodes.OrderBy(node => (node.transform.position - NpcController.Npc.transform.position).sqrMagnitude)
-                                      .FirstOrDefault();
-                    if (closestNode != null)
-                    {
-                        TeleportAgentAIAndBody(closestNode.transform.position);
-                    }
-                    else
-                    {
-                        TeleportAgentAIAndBody(this.GetClosestIrlPlayer().transform.position);
-                    }
-                }
-            }
-            else if (StateControllerMovement == EnumStateControllerMovement.FollowAgent)
-            {
-                Vector3 aiPosition = transform.position;
-                NpcController.Npc.transform.position = new Vector3(x,
-                                                                   aiPosition.y,
-                                                                   z); ;
-                transform.position = aiPosition;
-                NpcController.Npc.ResetFallGravity();
-            }
-
-            // Is still falling ?
-            if (StateControllerMovement == EnumStateControllerMovement.Free
-                && IsTouchingGroundTimedCheck.IsTouchingGround(NpcController.Npc.thisPlayerBody.position)
-                && !shouldFreeMovement)
-            {
-                //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} ============= touch ground GroundHit.point {NpcController.GroundHit.point}");
-                StateControllerMovement = EnumStateControllerMovement.FollowAgent;
-                TeleportAgentAIAndBody(IsTouchingGroundTimedCheck.GetGroundHit(NpcController.Npc.thisPlayerBody.position).point);
-                //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} ============= NpcController.Npc.transform.position {NpcController.Npc.transform.position}");
-            }
-
             // No AI when falling
             if (StateControllerMovement == EnumStateControllerMovement.Free)
             {
+                SetAgent(enabled: false);
                 return;
+            }
+
+            if ((Npc.isInElevator/*&& (StartOfRound.Instance.shipIsLeaving || StartOfRound.Instance.shipHasLanded)*/)
+                || StartOfRound.Instance.inShipPhase)
+            {
+                SetAgent(enabled: false);
+                Npc.thisController.enabled = true;
+                // still ai
+            }
+            else
+            {
+                // Agent pathfinding
+                SetAgent(enabled: true);
+                Npc.thisController.enabled = false;
             }
 
             // 
@@ -523,8 +464,6 @@ namespace LethalInternship.Core.Interns.AI
         /// </remarks>
         public override void DoAIInterval()
         {
-            SetAgent(enabled: true);
-
             BTController.TickTree(AIIntervalTime);
 
             // Doors
@@ -558,6 +497,140 @@ namespace LethalInternship.Core.Interns.AI
 
             // Update voice position
             InternVoice.transform.position = NpcController.Npc.gameplayCamera.transform.position;
+
+            // Update movement
+            if (agent.enabled)
+            {
+                float x;
+                float z;
+                if (NpcController.HasToMove)
+                {
+                    Vector2 vector2 = new Vector2(NpcController.MoveVector.x, NpcController.MoveVector.z);
+                    agent.speed = PluginRuntimeProvider.Context.Config.InternSpeed * vector2.magnitude;
+
+                    if (!NpcController.Npc.isClimbingLadder
+                        && !NpcController.Npc.inSpecialInteractAnimation
+                        && !NpcController.Npc.enteringSpecialAnimation)
+                    {
+                        // Npc is following ai agent position that follows destination path
+                        NpcController.SetTurnBodyTowardsDirectionWithPosition(transform.position);
+                    }
+
+                    x = Mathf.Lerp(NpcController.Npc.transform.position.x, transform.position.x, 0.075f);
+                    z = Mathf.Lerp(NpcController.Npc.transform.position.z, transform.position.z, 0.075f);
+                }
+                else
+                {
+                    SetAgent(enabled: false);
+                    x = Mathf.Lerp(NpcController.Npc.transform.position.x + NpcController.MoveVector.x * Time.deltaTime, transform.position.x, 0.075f);
+                    z = Mathf.Lerp(NpcController.Npc.transform.position.z + NpcController.MoveVector.z * Time.deltaTime, transform.position.z, 0.075f);
+                }
+
+                // Movement free (falling from bridge, jetpack, tulip snake taking off...)
+                bool shouldFreeMovement = ShouldFreeMovement();
+
+                // Update position
+                if (shouldFreeMovement
+                    || StateControllerMovement == EnumStateControllerMovement.Free)
+                {
+                    StateControllerMovement = EnumStateControllerMovement.Free;
+                    //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} falling ! NpcController.Npc.transform.position {NpcController.Npc.transform.position} MoveVector {NpcController.MoveVector}");
+                    NpcController.Npc.transform.position = NpcController.Npc.transform.position + NpcController.MoveVector * Time.deltaTime;
+
+                    // Stop the free falling through the map
+                    if (NpcController.Npc.transform.position.y < -500f)
+                    {
+                        var closestNode = allAINodes.OrderBy(node => (node.transform.position - NpcController.Npc.transform.position).sqrMagnitude)
+                                          .FirstOrDefault();
+                        if (closestNode != null)
+                        {
+                            TeleportAgentAIAndBody(closestNode.transform.position);
+                        }
+                        else
+                        {
+                            TeleportAgentAIAndBody(this.GetClosestIrlPlayer().transform.position);
+                        }
+                    }
+                }
+                else if (StateControllerMovement == EnumStateControllerMovement.FollowAgent)
+                {
+                    Vector3 aiPosition = transform.position;
+                    NpcController.Npc.transform.position = new Vector3(x,
+                                                                       aiPosition.y,
+                                                                       z);
+                    transform.position = aiPosition;
+                    NpcController.Npc.ResetFallGravity();
+                }
+
+                // Is still falling ?
+                if (StateControllerMovement == EnumStateControllerMovement.Free
+                    && IsTouchingGroundTimedCheck.IsTouchingGround(NpcController.Npc.thisPlayerBody.position)
+                    && !shouldFreeMovement)
+                {
+                    //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} ============= touch ground GroundHit.point {NpcController.GroundHit.point}");
+                    StateControllerMovement = EnumStateControllerMovement.FollowAgent;
+                    TeleportAgentAIAndBody(IsTouchingGroundTimedCheck.GetGroundHit(NpcController.Npc.thisPlayerBody.position).point);
+                    //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} ============= NpcController.Npc.transform.position {NpcController.Npc.transform.position}");
+                }
+            }
+            else if (Npc.isInElevator
+                    && NpcController.HasToMove)
+            {
+                Vector3 toTarget = Vector3.ProjectOnPlane(this.destination - Npc.transform.position,
+                                                          Vector3.up);
+                if (toTarget.sqrMagnitude < 0.1f)
+                    return;
+
+                Vector3 desiredDirection = toTarget.normalized;
+                Vector3 direction = FindBestDirection(desiredDirection, Vector3.up);
+
+                Npc.thisController.Move(direction * PluginRuntimeProvider.Context.Config.InternSpeed * 3.5f * Time.deltaTime);
+
+                if (direction.sqrMagnitude > 0.001f)
+                {
+                    Npc.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+                }
+            }
+        }
+
+        private float ProbeDistance = 2f;
+        private float ProbeRadius = 0.3f;
+        private float ProbeHeight = 1f;
+
+        private readonly float[] Angles = { 0f, 30f, -30f, 60f, -60f, 90f, -90f };
+
+        private Vector3 FindBestDirection(Vector3 desired, Vector3 up)
+        {
+            Vector3 origin = Npc.transform.position + up * ProbeHeight;
+
+            Vector3 bestDirection = desired;
+            float bestScore = float.MinValue;
+
+            foreach (float angle in Angles)
+            {
+                Vector3 direction = Quaternion.AngleAxis(angle, up) * desired;
+
+                bool blocked = Physics.SphereCast(
+                    origin,
+                    ProbeRadius,
+                    direction,
+                    out RaycastHit hit,
+                    ProbeDistance,
+                    StartOfRound.Instance.walkableSurfacesMask,
+                    QueryTriggerInteraction.Ignore
+                );
+
+                float clearance = blocked ? hit.distance / ProbeDistance : 1f;
+                float alignment = Vector3.Dot(desired, direction);
+                float score = alignment * 2f + clearance * 1.5f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestDirection = direction;
+                }
+            }
+
+            return bestDirection;
         }
 
         private bool ShouldFreeMovement()

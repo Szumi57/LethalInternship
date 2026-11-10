@@ -117,6 +117,9 @@ namespace LethalInternship.Patches.GameEnginePatches
                                         int newIrlCount)
         {
             PlayerControllerB internController = internObject.GetComponentInChildren<PlayerControllerB>();
+            if (internController.isPlayerControlled)
+                return;
+
             internController.playerClientId = (ulong)(playerIndex);
             internController.isPlayerDead = false;
             internController.isPlayerControlled = false;
