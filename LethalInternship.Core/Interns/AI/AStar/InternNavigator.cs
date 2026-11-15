@@ -5,57 +5,88 @@ namespace LethalInternship.Core.Interns.AI.AStar
 {
     public class InternNavigator
     {
-        private NavigationGrid grid;
+        private NavigationGrid grid = null!;
 
         // Le chemin contient les coordonnées des cellules, pas des positions monde.
-        private readonly List<Vector2Int> currentPath = new List<Vector2Int>();
+        private readonly List<PathNode> currentPath = new List<PathNode>();
 
         private int currentPathIndex;
 
         private const float WaypointTolerance = 0.25f;
         private const float DiagonalCost = 1.41421356f;
 
-        public IReadOnlyList<Vector2Int> CurrentPath => currentPath;
         public bool HasPath => currentPathIndex < currentPath.Count;
         public bool DestinationReached { get; private set; }
+
+        private Vector3 lastCalculatedDestination;
+        private bool hasCalculatedDestination;
+        private const float DestinationUpdateThreshold = 1f;
+
+        private const float TeleportCost = 100f;
+        public bool ShouldTeleport { get; private set; }
+        public Vector3 TeleportPosition { get; private set; }
 
         public void Initialize(NavigationGrid navigationGrid)
         {
             grid = navigationGrid;
         }
 
-        public bool SetDestination(Vector3 destination, Vector3 npcPos)
+        public bool SetDestination(Vector3 destination, Vector3 npcPos, bool forceUpdate = false)
         {
+            if (!forceUpdate && hasCalculatedDestination)
+            {
+                float distanceSquared = (destination - lastCalculatedDestination).sqrMagnitude;
+                if (distanceSquared < DestinationUpdateThreshold * DestinationUpdateThreshold)
+                    return HasPath;
+            }
+
+            lastCalculatedDestination = destination;
+            hasCalculatedDestination = true;
+
             currentPath.Clear();
             currentPathIndex = 0;
+
+            DestinationReached = false;
 
             if (!grid.TryWorldToCell(npcPos, out Vector2Int start))
                 return false;
 
-            if (!grid.TryWorldToCell(destination, out Vector2Int goal))
-                return false;
+            Vector2Int goal;
+            if (!grid.TryWorldToCell(destination, out goal))
+            {
+                if (!grid.TryGetClosestWalkableCell(destination, out goal))
+                    return false;
+            }
 
             return FindPath(start, goal);
         }
 
         public Vector3? GetUpdatedDirection(Vector3 npcPos, Vector3 npcUp)
         {
+            ShouldTeleport = false;
+
             if (!HasPath)
                 return null;
 
-            // On recalcule la position monde du waypoint à chaque frame.
-            // Cela fonctionne aussi si la grille est attachée à un vaisseau mobile.
-            Vector2Int cell = currentPath[currentPathIndex];
-            Vector3 target = grid.CellToWorld(cell.x, cell.y);
+            PathNode node = currentPath[currentPathIndex];
 
-            Vector3 up = npcUp;
+            Vector3 target = grid.CellToWorld(node.Cell);
+
+            // Téléportation décidée par A*.
+            if (node.IsTeleport)
+            {
+                ShouldTeleport = true;
+                TeleportPosition = target + npcUp * 0.05f;
+
+                currentPathIndex++;
+                return null;
+            }
 
             Vector3 toTarget = Vector3.ProjectOnPlane(
                 target - npcPos,
-                up
+                npcUp
             );
 
-            // Le waypoint est atteint : on passe au suivant.
             if (toTarget.sqrMagnitude <= WaypointTolerance * WaypointTolerance)
             {
                 currentPathIndex++;
@@ -64,9 +95,16 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
             Vector3 desiredDirection = toTarget.normalized;
 
-            // Évitement local des obstacles.
-            Vector3 direction = FindBestDirection(desiredDirection, up, npcPos);
-            direction = Vector3.ProjectOnPlane(direction, up).normalized;
+            Vector3 direction = FindBestDirection(
+                desiredDirection,
+                npcUp,
+                npcPos
+            );
+
+            direction = Vector3.ProjectOnPlane(
+                direction,
+                npcUp
+            ).normalized;
 
             if (direction.sqrMagnitude < 0.001f)
                 return null;
@@ -83,6 +121,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
             float[,] gScore = new float[width, height];
             Vector2Int[,] cameFrom = new Vector2Int[width, height];
+            bool[,] cameFromTeleport = new bool[width, height];
             bool[,] closed = new bool[width, height];
 
             for (int x = 0; x < width; x++)
@@ -91,6 +130,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
                 {
                     gScore[x, z] = float.PositiveInfinity;
                     cameFrom[x, z] = new Vector2Int(-1, -1);
+                    cameFromTeleport[x, z] = false;
                 }
             }
 
@@ -98,7 +138,6 @@ namespace LethalInternship.Core.Interns.AI.AStar
             open.Add(start);
             gScore[start.x, start.y] = 0f;
 
-            // Meilleure cellule accessible rencontrée jusqu'ici.
             Vector2Int bestCell = start;
             float bestHeuristic = Heuristic(start, goal);
             float bestCost = 0f;
@@ -111,7 +150,9 @@ namespace LethalInternship.Core.Interns.AI.AStar
                 for (int i = 0; i < open.Count; i++)
                 {
                     Vector2Int cell = open[i];
-                    float score = gScore[cell.x, cell.y] + Heuristic(cell, goal);
+
+                    float score =
+                        gScore[cell.x, cell.y] + Heuristic(cell, goal);
 
                     if (score < bestScore)
                     {
@@ -125,13 +166,18 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
                 if (current == goal)
                 {
-                    ReconstructPath(cameFrom, start, goal);
+                    ReconstructPath(
+                        cameFrom,
+                        cameFromTeleport,
+                        start,
+                        goal
+                    );
+
                     return true;
                 }
 
                 closed[current.x, current.y] = true;
 
-                // Mise à jour de la meilleure cellule.
                 float currentHeuristic = Heuristic(current, goal);
                 float currentCost = gScore[current.x, current.y];
 
@@ -150,15 +196,24 @@ namespace LethalInternship.Core.Interns.AI.AStar
                         if (dx == 0 && dz == 0)
                             continue;
 
-                        Vector2Int neighbor = new Vector2Int(
-                            current.x + dx,
-                            current.y + dz
-                        );
+                        Vector2Int direction = new Vector2Int(dx, dz);
+                        Vector2Int neighbor = current + direction;
 
                         if (!grid.IsInside(neighbor.x, neighbor.y))
                             continue;
 
-                        if (!grid.IsWalkable(neighbor.x, neighbor.y))
+                        bool teleport = false;
+                        while (!grid.IsWalkable(neighbor.x, neighbor.y))
+                        {
+                            neighbor += direction;
+
+                            if (!grid.IsInside(neighbor.x, neighbor.y))
+                                break;
+
+                            teleport = true;
+                        }
+
+                        if (!grid.IsInside(neighbor.x, neighbor.y))
                             continue;
 
                         if (closed[neighbor.x, neighbor.y])
@@ -166,7 +221,8 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
                         bool diagonal = dx != 0 && dz != 0;
 
-                        if (diagonal)
+                        // Évite de couper les coins en déplacement normal.
+                        if (!teleport && diagonal)
                         {
                             if (!grid.IsWalkable(current.x + dx, current.y)
                                 || !grid.IsWalkable(current.x, current.y + dz))
@@ -180,12 +236,25 @@ namespace LethalInternship.Core.Interns.AI.AStar
                             neighbor.y
                         ).MovementCost;
 
-                        float tentativeScore = gScore[current.x, current.y] + movementCost;
+                        if (teleport)
+                        {
+                            int skippedCells = Mathf.Max(
+                                Mathf.Abs(neighbor.x - current.x),
+                                Mathf.Abs(neighbor.y - current.y)
+                            ) - 1;
+
+                            movementCost += TeleportCost * skippedCells;
+                        }
+
+                        float tentativeScore =
+                            gScore[current.x, current.y] + movementCost;
 
                         if (tentativeScore >= gScore[neighbor.x, neighbor.y])
                             continue;
 
                         cameFrom[neighbor.x, neighbor.y] = current;
+                        cameFromTeleport[neighbor.x, neighbor.y] = teleport;
+
                         gScore[neighbor.x, neighbor.y] = tentativeScore;
 
                         if (!open.Contains(neighbor))
@@ -194,11 +263,15 @@ namespace LethalInternship.Core.Interns.AI.AStar
                 }
             }
 
-            // La destination exacte est inaccessible.
-            // On utilise la meilleure cellule accessible trouvée.
             if (bestCell != start)
             {
-                ReconstructPath(cameFrom, start, bestCell);
+                ReconstructPath(
+                    cameFrom,
+                    cameFromTeleport,
+                    start,
+                    bestCell
+                );
+
                 DestinationReached = true;
                 return currentPath.Count > 0;
             }
@@ -207,15 +280,21 @@ namespace LethalInternship.Core.Interns.AI.AStar
         }
 
         private void ReconstructPath(
-            Vector2Int[,] cameFrom,
-            Vector2Int start,
-            Vector2Int goal)
+                                Vector2Int[,] cameFrom,
+                                bool[,] cameFromTeleport,
+                                Vector2Int start,
+                                Vector2Int goal)
         {
+            currentPath.Clear();
+
             Vector2Int current = goal;
 
             while (current != start)
             {
-                currentPath.Add(current);
+                bool isTeleport = cameFromTeleport[current.x, current.y];
+
+                currentPath.Add(new PathNode(current, isTeleport));
+
                 current = cameFrom[current.x, current.y];
 
                 if (current.x < 0)

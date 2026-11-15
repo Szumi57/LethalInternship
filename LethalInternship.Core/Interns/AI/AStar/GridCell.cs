@@ -6,16 +6,11 @@ namespace LethalInternship.Core.Interns.AI.AStar
     {
         public bool IsWalkable;
         public float MovementCost;
-        public Vector3 LocalPosition;
+        public Vector3 WorldPosition;
 
-        public GridCell(
-            bool isWalkable,
-            float movementCost,
-            Vector3 localPosition)
+        public override string ToString()
         {
-            IsWalkable = isWalkable;
-            MovementCost = movementCost;
-            LocalPosition = localPosition;
+            return $"IsWalkable {IsWalkable}, MovementCost {MovementCost}, WorldPosition {WorldPosition}";
         }
     }
 }

@@ -5,6 +5,13 @@ namespace LethalInternship.Core.Interns.AI.AStar
 {
     public class NavigationGrid
     {
+        private const float GroundOffset = 0.03f;
+
+        private readonly RaycastHit[] floorHits = new RaycastHit[32];
+
+        public float RayStartHeight = 5f;
+        public float RayDistance = 10f;
+
         public int Width { get; private set; }
         public int Height { get; private set; }
 
@@ -23,10 +30,6 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         private float agentRadius;
         private float agentHeight;
-        private float floorRaycastHeight;
-        private float floorRaycastDistance;
-
-        private float clearancePadding;
 
         public NavigationGrid(
             Vector3 origin,
@@ -55,11 +58,6 @@ namespace LethalInternship.Core.Interns.AI.AStar
             this.agentRadius = agentRadius;
             this.agentHeight = Mathf.Max(agentHeight, agentRadius * 2f);
 
-            floorRaycastHeight = 2f;
-            floorRaycastDistance = 4f;
-
-            clearancePadding = 0.05f;
-
             originLocal = WorldToLocal(origin);
 
             Cells = new GridCell[Width, Height];
@@ -71,49 +69,64 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         public void BuildGrid()
         {
-            Vector3 up = GetUp();
+            float radius = agentRadius;
+            float height = Mathf.Max(agentHeight, radius * 2f);
 
             for (int x = 0; x < Width; x++)
             {
                 for (int z = 0; z < Height; z++)
                 {
-                    Vector3 localPosition = new Vector3(
-                        originLocal.x + (x + 0.5f) * CellSize,
-                        originLocal.y,
-                        originLocal.z + (z + 0.5f) * CellSize
-                    );
+                    GridCell cell = Cells[x, z];
 
-                    Vector3 worldPosition = LocalToWorld(localPosition);
+                    cell.IsWalkable = false;
+                    cell.MovementCost = 1f;
 
-                    // 1. Vérifier qu'il existe un sol.
-                    Vector3 rayOrigin = worldPosition + up * floorRaycastHeight;
+                    // Position horizontale du centre de la cellule.
+                    Vector3 cellPosition = GetCellCenterWorld(x, z);
 
-                    bool hasFloor = Physics.Raycast(
+                    // Rayon lancé depuis le dessus du vaisseau et du terrain.
+                    Vector3 rayOrigin = cellPosition + Vector3.up * RayStartHeight;
+
+                    int hitCount = Physics.RaycastNonAlloc(
                         rayOrigin,
-                        -up,
-                        out RaycastHit floorHit,
-                        floorRaycastDistance,
+                        Vector3.down,
+                        floorHits,
+                        RayDistance,
                         floorMask,
                         QueryTriggerInteraction.Ignore
                     );
 
-                    if (!hasFloor)
-                    {
-                        Cells[x, z] = new GridCell(false, 1f, localPosition);
+                    if (hitCount == 0)
                         continue;
+
+                    // Sélection du sol praticable le plus haut.
+                    bool foundFloor = false;
+                    RaycastHit bestHit = default;
+
+                    float minUpDot = Mathf.Cos(45f * Mathf.Deg2Rad);
+
+                    for (int i = 0; i < hitCount; i++)
+                    {
+                        RaycastHit hit = floorHits[i];
+
+                        // Ignore les surfaces trop inclinées.
+                        if (Vector3.Dot(hit.normal, Vector3.up) < minUpDot)
+                            continue;
+
+                        if (!foundFloor || hit.point.y > bestHit.point.y)
+                        {
+                            bestHit = hit;
+                            foundFloor = true;
+                        }
                     }
 
-                    // 2. Positionner la cellule au niveau du sol.
-                    Vector3 floorPosition = floorHit.point;
+                    if (!foundFloor)
+                        continue;
 
-                    Vector3 localFloorPosition = WorldToLocal(floorPosition);
+                    // Vérification de l'espace disponible pour l'intern.
+                    Vector3 capsuleBottom = bestHit.point + Vector3.up * (radius + GroundOffset);
 
-                    // 3. Vérifier que l'intern peut occuper cet espace.
-                    float radius = agentRadius + clearancePadding;
-
-                    Vector3 capsuleBottom = floorPosition + up * (radius + 0.02f);
-
-                    Vector3 capsuleTop = floorPosition + up * (agentHeight - radius);
+                    Vector3 capsuleTop = bestHit.point + Vector3.up * (height - radius);
 
                     bool blocked = Physics.CheckCapsule(
                         capsuleBottom,
@@ -123,15 +136,54 @@ namespace LethalInternship.Core.Interns.AI.AStar
                         QueryTriggerInteraction.Ignore
                     );
 
-                    bool walkable = !blocked;
+                    if (blocked)
+                        continue;
 
-                    Cells[x, z] = new GridCell(
-                        walkable,
-                        1f,
-                        localFloorPosition
-                    );
+                    cell.IsWalkable = true;
+                    cell.WorldPosition = bestHit.point + Vector3.up * GroundOffset;
+                    Cells[x, z] = cell;
                 }
             }
+        }
+
+        public bool TryGetClosestWalkableCell(Vector3 worldPosition,
+                                              out Vector2Int closestCell)
+        {
+            closestCell = default;
+
+            float bestDistance = float.PositiveInfinity;
+            bool found = false;
+
+            for (int x = 0; x < Width; x++)
+            {
+                for (int z = 0; z < Height; z++)
+                {
+                    if (!IsWalkable(x, z))
+                        continue;
+
+                    Vector3 cellPosition = CellToWorld(x, z);
+
+                    float distance = (cellPosition - worldPosition).sqrMagnitude;
+
+                    if (distance >= bestDistance)
+                        continue;
+
+                    bestDistance = distance;
+                    closestCell = new Vector2Int(x, z);
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
+        private Vector3 GetCellCenterWorld(int x, int z)
+        {
+            return originLocal + new Vector3(
+                (x + 0.5f) * CellSize,
+                0f,
+                (z + 0.5f) * CellSize
+            );
         }
 
         // --------------------------------------------------
@@ -140,16 +192,15 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         public Vector3 CellToWorld(Vector2Int cell)
         {
-            if (!IsInside(cell))
-                throw new ArgumentOutOfRangeException(nameof(cell));
-
-            return LocalToWorld(Cells[cell.x, cell.y].LocalPosition
-            );
+            return CellToWorld(cell.x, cell.y);
         }
 
         public Vector3 CellToWorld(int x, int z)
         {
-            return CellToWorld(new Vector2Int(x, z));
+            if (!IsInside(x, z))
+                throw new ArgumentOutOfRangeException($"CellToWorld [{x}, {z}] !IsInside");
+
+            return Cells[x, z].WorldPosition;
         }
 
         public bool TryWorldToCell(

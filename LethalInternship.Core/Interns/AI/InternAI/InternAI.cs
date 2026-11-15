@@ -517,6 +517,7 @@ namespace LethalInternship.Core.Interns.AI
             InternVoice.transform.position = NpcController.Npc.gameplayCamera.transform.position;
 
             // Update movement
+            bool moveWithNavigator = false;
             if (agent.enabled)
             {
                 float x;
@@ -592,86 +593,47 @@ namespace LethalInternship.Core.Interns.AI
                 }
             }
             else if (Npc.isInElevator
+                    && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving)
                     && NpcController.HasToMove)
             {
-                if (shipGrid == null)
-                {
-                    Transform shipTransform = Npc.transform.parent;
-                    shipGrid = new NavigationGrid(
-                        origin: shipTransform.position + new Vector3(-10, 0, -11),
-                        worldWidth: 25f,
-                        worldHeight: 10f,
-                        cellSize: 0.5f,
-                        obstacleMask: StartOfRound.Instance.collidersAndRoomMaskAndDefault,
-                        floorMask: StartOfRound.Instance.walkableSurfacesMask,
-                        agentRadius: 0.3f,
-                        agentHeight: 1.8f,
-                        frame: shipTransform
-                    );
-                    Debug.Log("Building shipGrid A* graph");
-                    shipGrid.BuildGrid();
-
-                    internNavigator.Initialize(shipGrid);
-
-                    GameObject debugObject = new GameObject("NavigationDebug");
-                    NavigationGridRenderer renderer = debugObject.AddComponent<NavigationGridRenderer>();
-                    renderer.Initialize(shipGrid);
-                }
-                else
-                {
-                    internNavigator.SetDestination(base.destination, Npc.transform.position);
-                    var direction = internNavigator.GetUpdatedDirection(Npc.transform.position, Npc.transform.up);
-                    if (direction != null)
-                    {
-                        Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * 4.0f * Time.deltaTime);
-                        if (direction.Value.sqrMagnitude > 0.001f)
-                            Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
-                    }
-                }
+                NavigationGrid shipGrid = InternManager.Instance.RequestShipGrid(shipTransform: Npc.transform.parent,
+                                                                                 cellSize: agent.radius,
+                                                                                 agentRadius: agent.radius,
+                                                                                 agentHeight: agent.height);
+                internNavigator.Initialize(shipGrid);
+                moveWithNavigator = true;
             }
             else if (InternManager.Instance.IsCurrentMoonCompanyMoon()
                     && NpcController.HasToMove)
             {
-                if (companyMoonGrid == null)
+                NavigationGrid companyMoonGrid = InternManager.Instance.RequestCompanyMoonGrid(cellSize: agent.radius,
+                                                                                                 agentRadius: agent.radius,
+                                                                                                 agentHeight: agent.height);
+                internNavigator.Initialize(companyMoonGrid);
+                moveWithNavigator = true;
+            }
+
+            if (moveWithNavigator)
+            {
+                internNavigator.SetDestination(base.destination, Npc.transform.position);
+                var direction = internNavigator.GetUpdatedDirection(Npc.transform.position, Npc.transform.up);
+                if (internNavigator.ShouldTeleport) // Teleport ?
                 {
-                    companyMoonGrid = new NavigationGrid(
-                        origin: new Vector3(-27.80f, -2.63f, -56.92f),
-                        worldWidth: 40f,
-                        worldHeight: 100f,
-                        cellSize: 1.0f,
-                        obstacleMask: StartOfRound.Instance.collidersAndRoomMaskAndDefault,
-                        floorMask: StartOfRound.Instance.walkableSurfacesMask,
-                        agentRadius: 0.3f,
-                        agentHeight: 1.8f,
-                        frame: null
-                    );
-                    Debug.Log("Building companyMoonGrid A* graph");
-                    companyMoonGrid.BuildGrid();
-
-                    internNavigator.Initialize(companyMoonGrid);
-
-                    GameObject debugObject = new GameObject("NavigationDebug");
-                    NavigationGridRenderer renderer = debugObject.AddComponent<NavigationGridRenderer>();
-                    renderer.Initialize(companyMoonGrid);
+                    Npc.thisController.enabled = false;
+                    Npc.transform.position = internNavigator.TeleportPosition;
+                    Npc.thisController.enabled = true;
                 }
-                else
+                else if (direction.HasValue) // Move
                 {
-                    //Debug.Log($" {StartOfRound.Instance.localPlayerController.transform.position}");
-                    internNavigator.SetDestination(base.destination, Npc.transform.position);
-                    var direction = internNavigator.GetUpdatedDirection(Npc.transform.position, Npc.transform.up);
-                    if (direction != null)
-                    {
-                        Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * 4.0f * Time.deltaTime);
-                        if (direction.Value.sqrMagnitude > 0.001f)
-                            Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
-                    }
+                    Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * 5.0f * Time.deltaTime);
+                    if (direction.Value.sqrMagnitude > 0.001f)
+                        Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
                 }
             }
         }
 
         private InternNavigator internNavigator = new InternNavigator();
-        private NavigationGrid shipGrid = null!;
-        private NavigationGrid companyMoonGrid = null!;
+
 
         private bool ShouldFreeMovement()
         {

@@ -27,8 +27,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
                 name = "NavigationGridMesh"
             };
 
-            gridMesh.indexFormat =
-                UnityEngine.Rendering.IndexFormat.UInt32;
+            gridMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
 
             meshFilter.sharedMesh = gridMesh;
 
