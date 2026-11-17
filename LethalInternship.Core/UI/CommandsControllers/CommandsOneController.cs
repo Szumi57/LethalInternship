@@ -155,7 +155,7 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
                 bool restrictedLocation = instanceSOR.inShipPhase
                                 || instanceSOR.shipIsLeaving
-                                || InternManager.Instance.IsCurrentMoonCompanyMoon();
+                                || !instanceSOR.shipHasLanded;
 
                 bool usingController = InputManager.Instance.IsUsingController;
                 CheckActiveSelectedUI(usingController);

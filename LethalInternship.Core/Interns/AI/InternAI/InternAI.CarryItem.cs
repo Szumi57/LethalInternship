@@ -268,9 +268,7 @@ namespace LethalInternship.Core.Interns.AI
                 return;
             }
 
-            if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject, forcePickUp: this.CurrentCommand == EnumCommandTypes.GoFetchItem
-                                                                                              || this.CurrentCommand == EnumCommandTypes.UnloadCruiser
-                                                                                              || this.CurrentCommand == EnumCommandTypes.UnloadGatheringPoint))
+            if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject, forcePickUp: this.BTController.BTContext.ForcePickup))
             {
                 PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} grabbableObject {grabbableObject} not grabbable");
                 return;
@@ -411,7 +409,10 @@ namespace LethalInternship.Core.Interns.AI
         /// <summary>
         /// Make the intern drop his item like an enemy, but update the body (<c>PlayerControllerB</c>) too.
         /// </summary>
-        public void DropItem(GrabbableObject itemToDrop)
+        public void DropItem(GrabbableObject itemToDrop,
+                             bool placeObject = false,
+                             NetworkObject parentObjectTo = null!,
+                             Vector3 placePosition = default(Vector3))
         {
             PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} Try to drop item on client #{NetworkManager.LocalClientId}");
             if (!HeldItems.IsHoldingItem(itemToDrop))
@@ -420,9 +421,6 @@ namespace LethalInternship.Core.Interns.AI
                 return;
             }
 
-            bool placeObject = false;
-            Vector3 placePosition = default;
-            NetworkObject parentObjectTo = null!;
             bool matchRotationOfParent = true;
             Vector3 vector;
             NetworkObject physicsRegionOfDroppedObject = itemToDrop.GetPhysicsRegionOfDroppedObject(NpcController.Npc, out vector);
@@ -689,41 +687,104 @@ namespace LethalInternship.Core.Interns.AI
             DropItem(twoHandItem);
         }
 
-        public void DropAllItems(EnumOptionsGetItems dropOptions, bool waitBetweenItems = true)
+        private void DropAllItemsInternal(EnumOptionsGetItems dropOptions,
+                                          Action<GrabbableObject> dropAction,
+                                          bool waitBetweenItems)
         {
             if (waitBetweenItems)
             {
-                if (!DropAllObjectsCoroutineRunning)
-                {
-                    if (dropAllObjectsCoroutine != null)
-                    {
-                        StopCoroutine(dropAllObjectsCoroutine);
-                    }
-                    dropAllObjectsCoroutine = StartCoroutine(DropAllItemsCoroutine(dropOptions));
-                }
+                if (DropAllObjectsCoroutineRunning)
+                    return;
+
+                if (dropAllObjectsCoroutine != null)
+                    StopCoroutine(dropAllObjectsCoroutine);
+
+                dropAllObjectsCoroutine = StartCoroutine(DropAllItemsCoroutine(dropOptions, dropAction));
             }
             else
             {
-                GrabbableObject? itemToDrop = ChooseLastPickedUpItem(dropOptions);
-                while (itemToDrop != null)
+                GrabbableObject? item = ChooseLastPickedUpItem(dropOptions);
+
+                while (item != null)
                 {
-                    DropItem(itemToDrop);
-                    itemToDrop = ChooseLastPickedUpItem(dropOptions);
+                    dropAction(item);
+                    item = ChooseLastPickedUpItem(dropOptions);
                 }
             }
         }
 
-        private IEnumerator DropAllItemsCoroutine(EnumOptionsGetItems dropOptions)
+        private IEnumerator DropAllItemsCoroutine(EnumOptionsGetItems dropOptions,
+                                                  Action<GrabbableObject> dropAction)
         {
             DropAllObjectsCoroutineRunning = true;
-            GrabbableObject? itemToDrop = ChooseLastPickedUpItem(dropOptions);
-            while (itemToDrop != null)
+
+            GrabbableObject? item = ChooseLastPickedUpItem(dropOptions);
+
+            while (item != null)
             {
-                DropItem(itemToDrop);
+                dropAction(item);
+
                 yield return new WaitForSeconds(0.4f);
-                itemToDrop = ChooseLastPickedUpItem(dropOptions);
+
+                item = ChooseLastPickedUpItem(dropOptions);
             }
+
             DropAllObjectsCoroutineRunning = false;
+        }
+
+        public void DropAllItems(EnumOptionsGetItems dropOptions,
+                                 bool waitBetweenItems = true,
+                                 bool placeObject = false,
+                                 NetworkObject parentObjectTo = null!,
+                                 Vector3 placePosition = default)
+        {
+            DropAllItemsInternal(
+                dropOptions,
+                item => DropItem(
+                    item,
+                    placeObject,
+                    parentObjectTo,
+                    placePosition
+                ),
+                waitBetweenItems
+            );
+        }
+
+        public void DropAllItemsOnCounter(EnumOptionsGetItems dropOptions,
+                                          DepositItemsDesk depositItemsDesk,
+                                          bool waitBetweenItems = true)
+        {
+            DropAllItemsInternal(
+                dropOptions,
+                item => DropItemOnCounter(item, depositItemsDesk),
+                waitBetweenItems
+            );
+        }
+
+        private void DropItemOnCounter(GrabbableObject item,
+                                       DepositItemsDesk depositItemsDesk)
+        {
+            Vector3 position = RoundManager.RandomPointInBounds(depositItemsDesk.triggerCollider.bounds);
+            position.y = depositItemsDesk.triggerCollider.bounds.min.y;
+
+            if (Physics.Raycast(
+                new Ray(position + Vector3.up * 3f, Vector3.down),
+                out RaycastHit hit,
+                8f,
+                1048640,
+                QueryTriggerInteraction.Collide))
+            {
+                position = hit.point;
+            }
+
+            position.y += item.itemProperties.verticalOffset;
+            position = depositItemsDesk.deskObjectsContainer.transform.InverseTransformPoint(position);
+            DropItem(item,
+                     placeObject: true,
+                     parentObjectTo: depositItemsDesk.deskObjectsContainer,
+                     placePosition: position);
+
+            depositItemsDesk.AddObjectToDeskServerRpc(item.GetComponent<NetworkObject>());
         }
 
         private Vector3 DropItemAheadOfPlayer(GrabbableObject grabbableObject, PlayerControllerB player)

@@ -34,5 +34,8 @@
         DropAllItemsInCruiser,
         SwapWeapon,
         ActivateItem,
+        SellItemsInShip,
+        SellItemsInCruiser,
+        SellItemsOnGatheringPoint,
     }
 }

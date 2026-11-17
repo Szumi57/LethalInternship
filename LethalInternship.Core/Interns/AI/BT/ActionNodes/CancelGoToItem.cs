@@ -4,7 +4,6 @@ using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Parameters;
 using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
-using UnityEngine;
 
 namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 {
@@ -32,7 +31,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                     else
                     {
                         // else return scavenged items
-                        Debug.Log($"{ai.Npc.playerUsername} context.TargetItem == null, context.nbItemsToCheck == 0, !ai.AreHandsFree()");
+                        //Debug.Log($"{ai.Npc.playerUsername} context.TargetItem == null, context.nbItemsToCheck == 0, !ai.AreHandsFree()");
                         return BehaviourTreeStatus.Failure;
                     }
                 }
@@ -55,7 +54,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
             // Or can't hold or not grabbable
             bool canHoldItem = context.InternAI.CanHoldItem(context.TargetItem);
-            bool isGrabbableObjectGrabbable = InternManager.Instance.IsGrabbableObjectGrabbable(context.TargetItem);
+            bool isGrabbableObjectGrabbable = InternManager.Instance.IsGrabbableObjectGrabbable(context.TargetItem, context.ForcePickup);
             if (!canHoldItem
                 || !isGrabbableObjectGrabbable)
             {

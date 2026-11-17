@@ -32,9 +32,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
             meshFilter.sharedMesh = gridMesh;
 
             // Matériau de debug.
-            Material material = new Material(
-                Shader.Find("Sprites/Default")
-            );
+            Material material = new Material(Shader.Find("Sprites/Default"));
 
             material.color = Color.white;
 
@@ -59,8 +57,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
                 {
                     Vector3 center = grid.CellToWorld(x, z);
 
-                    Color color = grid.IsWalkable(
-                        new Vector2Int(x, z))
+                    Color color = grid.IsWalkable(x, z)
                         ? Color.green
                         : Color.red;
 
@@ -98,10 +95,10 @@ namespace LethalInternship.Core.Interns.AI.AStar
         {
             float half = size * 0.5f;
 
-            Vector3 a = center + new Vector3(-half, 0.04f, -half);
-            Vector3 b = center + new Vector3(-half, 0.04f, half);
-            Vector3 c = center + new Vector3(half, 0.04f, half);
-            Vector3 d = center + new Vector3(half, 0.04f, -half);
+            Vector3 a = meshFilter.transform.InverseTransformPoint(center + new Vector3(-half, 0.04f, -half));
+            Vector3 b = meshFilter.transform.InverseTransformPoint(center + new Vector3(-half, 0.04f, half));
+            Vector3 c = meshFilter.transform.InverseTransformPoint(center + new Vector3(half, 0.04f, half));
+            Vector3 d = meshFilter.transform.InverseTransformPoint(center + new Vector3(half, 0.04f, -half));
 
             int start = vertices.Count;
 

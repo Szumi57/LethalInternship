@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LethalInternship.Core.Interns.AI.AStar
@@ -25,6 +26,19 @@ namespace LethalInternship.Core.Interns.AI.AStar
         private const float TeleportCost = 100f;
         public bool ShouldTeleport { get; private set; }
         public Vector3 TeleportPosition { get; private set; }
+
+        private float[] gScore = null!;
+        private int[] cameFrom = null!;
+        private bool[] cameFromTeleport = null!;
+
+        private int[] gScoreVersion = null!;
+        private int[] closedVersion = null!;
+
+        private int searchVersion;
+        private int gridWidth;
+        private int gridHeight;
+
+        private readonly MinHeap open = new MinHeap();
 
         public void Initialize(NavigationGrid navigationGrid)
         {
@@ -114,77 +128,76 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         private bool FindPath(Vector2Int start, Vector2Int goal)
         {
-            int width = grid.Width;
-            int height = grid.Height;
+            EnsurePathBuffers();
 
             DestinationReached = false;
+            currentPath.Clear();
+            open.Clear();
 
-            float[,] gScore = new float[width, height];
-            Vector2Int[,] cameFrom = new Vector2Int[width, height];
-            bool[,] cameFromTeleport = new bool[width, height];
-            bool[,] closed = new bool[width, height];
+            // Nouvelle recherche.
+            searchVersion++;
 
-            for (int x = 0; x < width; x++)
+            // Protection contre le débordement de l'identifiant.
+            if (searchVersion == 0)
             {
-                for (int z = 0; z < height; z++)
-                {
-                    gScore[x, z] = float.PositiveInfinity;
-                    cameFrom[x, z] = new Vector2Int(-1, -1);
-                    cameFromTeleport[x, z] = false;
-                }
+                Array.Clear(gScoreVersion, 0, gScoreVersion.Length);
+                Array.Clear(closedVersion, 0, closedVersion.Length);
+                searchVersion = 1;
             }
 
-            List<Vector2Int> open = new List<Vector2Int>();
-            open.Add(start);
-            gScore[start.x, start.y] = 0f;
+            int startIndex = ToIndex(start.x, start.y);
+            int goalIndex = ToIndex(goal.x, goal.y);
 
-            Vector2Int bestCell = start;
-            float bestHeuristic = Heuristic(start, goal);
+            gScore[startIndex] = 0f;
+            gScoreVersion[startIndex] = searchVersion;
+            cameFrom[startIndex] = -1;
+
+            float startHeuristic = Heuristic(start, goal);
+
+            open.Push(startIndex, startHeuristic, startHeuristic);
+
+            int bestCellIndex = startIndex;
+            float bestHeuristic = startHeuristic;
             float bestCost = 0f;
 
             while (open.Count > 0)
             {
-                int bestIndex = 0;
-                float bestScore = float.PositiveInfinity;
+                int currentIndex = open.Pop(out float poppedF);
 
-                for (int i = 0; i < open.Count; i++)
-                {
-                    Vector2Int cell = open[i];
+                // Une ancienne entrée peut être restée dans le tas.
+                if (closedVersion[currentIndex] == searchVersion)
+                    continue;
 
-                    float score =
-                        gScore[cell.x, cell.y] + Heuristic(cell, goal);
+                Vector2Int current = ToCell(currentIndex);
 
-                    if (score < bestScore)
-                    {
-                        bestScore = score;
-                        bestIndex = i;
-                    }
-                }
+                float currentCost = gScore[currentIndex];
+                float currentHeuristic = Heuristic(current, goal);
 
-                Vector2Int current = open[bestIndex];
-                open.RemoveAt(bestIndex);
+                float expectedF = currentCost + currentHeuristic;
 
-                if (current == goal)
+                // Ignore les entrées devenues obsolètes.
+                if (poppedF > expectedF)
+                    continue;
+
+                if (currentIndex == goalIndex)
                 {
                     ReconstructPath(
                         cameFrom,
                         cameFromTeleport,
-                        start,
-                        goal
+                        startIndex,
+                        goalIndex
                     );
 
-                    return true;
+                    return currentPath.Count > 0 || start == goal;
                 }
 
-                closed[current.x, current.y] = true;
+                closedVersion[currentIndex] = searchVersion;
 
-                float currentHeuristic = Heuristic(current, goal);
-                float currentCost = gScore[current.x, current.y];
-
+                // Mise à jour de la meilleure cellule accessible.
                 if (currentHeuristic < bestHeuristic ||
                     (currentHeuristic == bestHeuristic && currentCost < bestCost))
                 {
-                    bestCell = current;
+                    bestCellIndex = currentIndex;
                     bestHeuristic = currentHeuristic;
                     bestCost = currentCost;
                 }
@@ -197,12 +210,15 @@ namespace LethalInternship.Core.Interns.AI.AStar
                             continue;
 
                         Vector2Int direction = new Vector2Int(dx, dz);
+
                         Vector2Int neighbor = current + direction;
 
                         if (!grid.IsInside(neighbor.x, neighbor.y))
                             continue;
 
                         bool teleport = false;
+
+                        // Recherche de la première cellule accessible.
                         while (!grid.IsWalkable(neighbor.x, neighbor.y))
                         {
                             neighbor += direction;
@@ -216,16 +232,18 @@ namespace LethalInternship.Core.Interns.AI.AStar
                         if (!grid.IsInside(neighbor.x, neighbor.y))
                             continue;
 
-                        if (closed[neighbor.x, neighbor.y])
+                        int neighborIndex = ToIndex(neighbor.x, neighbor.y);
+
+                        if (closedVersion[neighborIndex] == searchVersion)
                             continue;
 
                         bool diagonal = dx != 0 && dz != 0;
 
-                        // Évite de couper les coins en déplacement normal.
+                        // Évite de couper les coins pour un déplacement normal.
                         if (!teleport && diagonal)
                         {
-                            if (!grid.IsWalkable(current.x + dx, current.y)
-                                || !grid.IsWalkable(current.x, current.y + dz))
+                            if (!grid.IsWalkable(current.x + dx, current.y) ||
+                                !grid.IsWalkable(current.x, current.y + dz))
                                 continue;
                         }
 
@@ -246,30 +264,41 @@ namespace LethalInternship.Core.Interns.AI.AStar
                             movementCost += TeleportCost * skippedCells;
                         }
 
-                        float tentativeScore =
-                            gScore[current.x, current.y] + movementCost;
+                        float tentativeScore = currentCost + movementCost;
 
-                        if (tentativeScore >= gScore[neighbor.x, neighbor.y])
+                        float previousScore =
+                            gScoreVersion[neighborIndex] == searchVersion
+                            ? gScore[neighborIndex]
+                            : float.PositiveInfinity;
+
+                        if (tentativeScore >= previousScore)
                             continue;
 
-                        cameFrom[neighbor.x, neighbor.y] = current;
-                        cameFromTeleport[neighbor.x, neighbor.y] = teleport;
+                        gScore[neighborIndex] = tentativeScore;
+                        gScoreVersion[neighborIndex] = searchVersion;
 
-                        gScore[neighbor.x, neighbor.y] = tentativeScore;
+                        cameFrom[neighborIndex] = currentIndex;
+                        cameFromTeleport[neighborIndex] = teleport;
 
-                        if (!open.Contains(neighbor))
-                            open.Add(neighbor);
+                        float heuristic = Heuristic(neighbor, goal);
+
+                        open.Push(
+                            neighborIndex,
+                            tentativeScore + heuristic,
+                            heuristic
+                        );
                     }
                 }
             }
 
-            if (bestCell != start)
+            // Destination inaccessible : on utilise la meilleure cellule atteinte.
+            if (bestCellIndex != startIndex)
             {
                 ReconstructPath(
                     cameFrom,
                     cameFromTeleport,
-                    start,
-                    bestCell
+                    startIndex,
+                    bestCellIndex
                 );
 
                 DestinationReached = true;
@@ -280,24 +309,27 @@ namespace LethalInternship.Core.Interns.AI.AStar
         }
 
         private void ReconstructPath(
-                                Vector2Int[,] cameFrom,
-                                bool[,] cameFromTeleport,
-                                Vector2Int start,
-                                Vector2Int goal)
+                                    int[] cameFrom,
+                                    bool[] cameFromTeleport,
+                                    int startIndex,
+                                    int goalIndex)
         {
             currentPath.Clear();
 
-            Vector2Int current = goal;
+            int current = goalIndex;
 
-            while (current != start)
+            while (current != startIndex)
             {
-                bool isTeleport = cameFromTeleport[current.x, current.y];
+                Vector2Int cell = ToCell(current);
 
-                currentPath.Add(new PathNode(current, isTeleport));
+                currentPath.Add(new PathNode(
+                    cell,
+                    cameFromTeleport[current]
+                ));
 
-                current = cameFrom[current.x, current.y];
+                current = cameFrom[current];
 
-                if (current.x < 0)
+                if (current < 0)
                 {
                     currentPath.Clear();
                     return;
@@ -357,6 +389,135 @@ namespace LethalInternship.Core.Interns.AI.AStar
             }
 
             return bestDirection;
+        }
+
+        private void EnsurePathBuffers()
+        {
+            int width = grid.Width;
+            int height = grid.Height;
+            int size = width * height;
+
+            if (gScore != null && gridWidth == width && gridHeight == height)
+                return;
+
+            gridWidth = width;
+            gridHeight = height;
+
+            gScore = new float[size];
+            cameFrom = new int[size];
+            cameFromTeleport = new bool[size];
+
+            gScoreVersion = new int[size];
+            closedVersion = new int[size];
+
+            searchVersion = 0;
+        }
+
+        private int ToIndex(int x, int z)
+        {
+            return x * gridHeight + z;
+        }
+
+        private Vector2Int ToCell(int index)
+        {
+            return new Vector2Int(index / gridHeight, index % gridHeight);
+        }
+
+        private class MinHeap
+        {
+            private struct Entry
+            {
+                public int Index;
+                public float F;
+                public float H;
+
+                public Entry(int index, float f, float h)
+                {
+                    Index = index;
+                    F = f;
+                    H = h;
+                }
+            }
+
+            private readonly List<Entry> items = new List<Entry>(128);
+
+            public int Count => items.Count;
+
+            public void Clear()
+            {
+                items.Clear();
+            }
+
+            private bool IsBetter(Entry a, Entry b)
+            {
+                if (a.F != b.F)
+                    return a.F < b.F;
+
+                return a.H < b.H;
+            }
+
+            public void Push(int index, float f, float h)
+            {
+                Entry entry = new Entry(index, f, h);
+
+                items.Add(entry);
+
+                int i = items.Count - 1;
+
+                while (i > 0)
+                {
+                    int parent = (i - 1) / 2;
+
+                    if (!IsBetter(entry, items[parent]))
+                        break;
+
+                    items[i] = items[parent];
+                    i = parent;
+                }
+
+                items[i] = entry;
+            }
+
+            public int Pop(out float f)
+            {
+                Entry result = items[0];
+                f = result.F;
+
+                int lastIndex = items.Count - 1;
+                Entry last = items[lastIndex];
+
+                items.RemoveAt(lastIndex);
+
+                if (items.Count == 0)
+                    return result.Index;
+
+                int i = 0;
+                int count = items.Count;
+
+                while (true)
+                {
+                    int left = i * 2 + 1;
+                    int right = left + 1;
+
+                    if (left >= count)
+                        break;
+
+                    int best = left;
+
+                    if (right < count && IsBetter(items[right], items[left]))
+                        best = right;
+
+                    if (!IsBetter(items[best], last))
+                        break;
+
+                    items[i] = items[best];
+                    i = best;
+                }
+
+                items[i] = last;
+
+                return result.Index;
+            }
         }
     }
 }

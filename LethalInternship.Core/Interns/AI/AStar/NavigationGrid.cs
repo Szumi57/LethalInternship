@@ -9,7 +9,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         private readonly RaycastHit[] floorHits = new RaycastHit[32];
 
-        public float RayStartHeight = 5f;
+        private float rayStartHeight = 5f;
         public float RayDistance = 10f;
 
         public int Width { get; private set; }
@@ -36,6 +36,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
             float worldWidth,
             float worldHeight,
             float cellSize,
+            float rayStartHeight,
             LayerMask obstacleMask,
             LayerMask floorMask,
             float agentRadius = 0.3f,
@@ -48,6 +49,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
             Frame = frame;
 
             CellSize = cellSize;
+            this.rayStartHeight = rayStartHeight;
 
             Width = Mathf.CeilToInt(worldWidth / cellSize);
             Height = Mathf.CeilToInt(worldHeight / cellSize);
@@ -77,16 +79,13 @@ namespace LethalInternship.Core.Interns.AI.AStar
                 for (int z = 0; z < Height; z++)
                 {
                     GridCell cell = Cells[x, z];
+                    Vector3 cellPosition = LocalToWorld(GetCellCenterWorld(x, z));
 
                     cell.IsWalkable = false;
                     cell.MovementCost = 1f;
+                    cell.WorldPosition = cellPosition;
 
-                    // Position horizontale du centre de la cellule.
-                    Vector3 cellPosition = GetCellCenterWorld(x, z);
-
-                    // Rayon lancé depuis le dessus du vaisseau et du terrain.
-                    Vector3 rayOrigin = cellPosition + Vector3.up * RayStartHeight;
-
+                    Vector3 rayOrigin = cellPosition + Vector3.up * rayStartHeight;
                     int hitCount = Physics.RaycastNonAlloc(
                         rayOrigin,
                         Vector3.down,
@@ -95,16 +94,16 @@ namespace LethalInternship.Core.Interns.AI.AStar
                         floorMask,
                         QueryTriggerInteraction.Ignore
                     );
-
                     if (hitCount == 0)
+                    {
+                        Cells[x, z] = cell;
                         continue;
+                    }
 
                     // Sélection du sol praticable le plus haut.
                     bool foundFloor = false;
                     RaycastHit bestHit = default;
-
                     float minUpDot = Mathf.Cos(45f * Mathf.Deg2Rad);
-
                     for (int i = 0; i < hitCount; i++)
                     {
                         RaycastHit hit = floorHits[i];
@@ -121,13 +120,14 @@ namespace LethalInternship.Core.Interns.AI.AStar
                     }
 
                     if (!foundFloor)
+                    {
+                        Cells[x, z] = cell;
                         continue;
+                    }
 
                     // Vérification de l'espace disponible pour l'intern.
                     Vector3 capsuleBottom = bestHit.point + Vector3.up * (radius + GroundOffset);
-
                     Vector3 capsuleTop = bestHit.point + Vector3.up * (height - radius);
-
                     bool blocked = Physics.CheckCapsule(
                         capsuleBottom,
                         capsuleTop,
@@ -135,9 +135,11 @@ namespace LethalInternship.Core.Interns.AI.AStar
                         obstacleMask,
                         QueryTriggerInteraction.Ignore
                     );
-
                     if (blocked)
+                    {
+                        Cells[x, z] = cell;
                         continue;
+                    }
 
                     cell.IsWalkable = true;
                     cell.WorldPosition = bestHit.point + Vector3.up * GroundOffset;

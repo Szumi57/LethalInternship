@@ -29,10 +29,11 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         public BehaviourTreeStatus Action(BTContext context)
         {
             InternAI ai = context.InternAI;
+            context.ForcePickup = false;
 
             if (itemToGrabInRange != null)
             {
-                if (InternManager.Instance.IsGrabbableObjectGrabbable(itemToGrabInRange))
+                if (InternManager.Instance.IsGrabbableObjectGrabbable(itemToGrabInRange, context.ForcePickup))
                     return BehaviourTreeStatus.Success;
 
                 Debug.Log($"--------- {ai.Npc.playerUsername} CheckForItemsInRange itemToGrabInRange {itemToGrabInRange} not grabbable !!!! itemsToCheck.Count {itemsToCheck.Count}");
@@ -44,7 +45,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 CleanTempLists();
                 itemToGrabInRange = null;
 
-                LookingForItemsToGrabInRange(ai);
+                LookingForItemsToGrabInRange(ai, context.ForcePickup);
                 Vector3 aiPos = ai.transform.position;
                 itemsToCheck.Sort((a, b) => // Sort without linq
                 {
@@ -97,7 +98,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         /// if intern is close and can see an item to grab.
         /// </summary>
         /// <returns><c>GrabbableObject</c>GrabbableObject to try to grab</returns>
-        private void LookingForItemsToGrabInRange(InternAI ai)
+        private void LookingForItemsToGrabInRange(InternAI ai, bool forcePickup = false)
         {
             itemsToCheck.Clear();
             var grabbableObjectsList = InternManager.Instance.GetGrabbableObjectsList();
@@ -141,7 +142,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 }
 
                 // Grabbable object ?
-                if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject))
+                if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject, forcePickup))
                 {
                     continue;
                 }

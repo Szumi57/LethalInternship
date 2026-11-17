@@ -63,6 +63,9 @@ namespace LethalInternship.SharedAbstractions.Constants
         "[Drop all items -> Cruiser]",// DropAllItemsInCruiser,
         "[Unloading cruiser]",// UnloadCruiser,
         "[Unloading gathering point]",// UnloadGatheringPoint,
+        "[Selling items in ship]",// SellItemsInShip,
+        "[Selling items in cruiser]",// SellItemsInCruiser,
+        "Selling items on gathering point]",// SellItemsOnGatheringPoint,
         };
 
         public static string[] COMMANDS_BUTTON_STRING = {

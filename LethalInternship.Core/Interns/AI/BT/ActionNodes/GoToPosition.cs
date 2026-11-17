@@ -19,46 +19,55 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         {
             InternAI ai = context.InternAI;
 
-            // Check if we should take entrance
-            if (context.PathController.IsPathValid())
+            if (ai.IsAgentInValidState())
             {
-                DJKEntrancePoint? entrancePoint = context.PathfindingContext.GetCurrentTargetPoint(context.PathController.GetCurrentIdNodePath()) as DJKEntrancePoint;
-                if (entrancePoint != null)
-                {
-                    // Take entrance
-                    if (TakeEntrance(ai, entrancePoint))
-                    {
-                        context.PathController.SetToNextPoint();
-                    }
-                }
-            }
-
-            Vector3 currentPoint = context.PathfindingContext.GetCurrentTargetPos(context.PathController.IndexCurrentPoint,
-                                                                                  context.PathController.PathIds,
-                                                                                  ai.transform.position);
-            //SharedAbstractions.Hooks.PluginLoggerHooks.PluginLoggerHook.LogDebug?.Invoke($"\"{ai.Npc.playerUsername}\" {ai.Npc.playerClientId} => {context.PathController} {currentPoint}");
-
-            // Debug
-            if (DebugConst.DRAW_LINES)
-            {
+                // Check if we should take entrance
                 if (context.PathController.IsPathValid())
                 {
-                    DJKItemPoint? vPoint = context.PathfindingContext.GetCurrentTargetPoint(context.PathController.GetCurrentIdNodePath()) as DJKItemPoint;
-                    if (vPoint != null)
+                    DJKEntrancePoint? entrancePoint = context.PathfindingContext.GetCurrentTargetPoint(context.PathController.GetCurrentIdNodePath()) as DJKEntrancePoint;
+                    if (entrancePoint != null)
                     {
-                        DrawUtil.DrawLine(ai.LineRendererUtil.GetLineRenderer(), currentPoint, currentPoint + new Vector3(0, 5f, 0), Color.magenta);
+                        // Take entrance
+                        if (TakeEntrance(ai, entrancePoint))
+                        {
+                            context.PathController.SetToNextPoint();
+                        }
                     }
                 }
+
+                Vector3 currentPoint = context.PathfindingContext.GetCurrentTargetPos(context.PathController.IndexCurrentPoint,
+                                                                                  context.PathController.PathIds,
+                                                                                  ai.transform.position);
+                //SharedAbstractions.Hooks.PluginLoggerHooks.PluginLoggerHook.LogDebug?.Invoke($"\"{ai.Npc.playerUsername}\" {ai.Npc.playerClientId} => {context.PathController} {currentPoint}");
+
+                // Debug
+                if (DebugConst.DRAW_LINES)
+                {
+                    if (context.PathController.IsPathValid())
+                    {
+                        DJKItemPoint? vPoint = context.PathfindingContext.GetCurrentTargetPoint(context.PathController.GetCurrentIdNodePath()) as DJKItemPoint;
+                        if (vPoint != null)
+                        {
+                            DrawUtil.DrawLine(ai.LineRendererUtil.GetLineRenderer(), currentPoint, currentPoint + new Vector3(0, 5f, 0), Color.magenta);
+                        }
+                    }
+                }
+
+                // Go to position
+                MoveToPosition(ai, currentPoint);
+
+                // Check for to distance to current point
+                if (CloseEnoughOfCurrentPoint(ai, currentPoint))
+                {
+                    //Debug.Log($"{ai.Npc.playerUsername} context.PathController.SetToNextPoint {context.PathController.IndexCurrentPoint} {context.PathController.PathIds.Count}");
+                    context.PathController.SetToNextPoint();
+                }
             }
-
-            // Go to position
-            MoveToPosition(ai, currentPoint);
-
-            // Check for to distance to current point
-            if (CloseEnoughOfCurrentPoint(ai, currentPoint))
+            else
             {
-                //Debug.Log($"{ai.Npc.playerUsername} context.PathController.SetToNextPoint {context.PathController.IndexCurrentPoint} {context.PathController.PathIds.Count}");
-                context.PathController.SetToNextPoint();
+                // Without agent
+                // Go to position
+                MoveToPosition(ai, context.PathfindingContext.Destination.GetClosestPointTo(ai.transform.position));
             }
             return BehaviourTreeStatus.Success;
         }

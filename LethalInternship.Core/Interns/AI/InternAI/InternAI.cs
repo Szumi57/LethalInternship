@@ -425,7 +425,7 @@ namespace LethalInternship.Core.Interns.AI
         private bool IsAgentPossible()
         {
             if (Npc.isInElevator
-                /*&& (StartOfRound.Instance.shipIsLeaving || StartOfRound.Instance.shipHasLanded)*/)
+                /*&& (StartOfRound.Instance.shipIsLeaving || !StartOfRound.Instance.shipHasLanded)*/)
             {
                 return false;
             }
@@ -597,18 +597,19 @@ namespace LethalInternship.Core.Interns.AI
                     && NpcController.HasToMove)
             {
                 NavigationGrid shipGrid = InternManager.Instance.RequestShipGrid(shipTransform: Npc.transform.parent,
-                                                                                 cellSize: agent.radius,
+                                                                                 cellSize: 0.5f,
                                                                                  agentRadius: agent.radius,
                                                                                  agentHeight: agent.height);
                 internNavigator.Initialize(shipGrid);
                 moveWithNavigator = true;
             }
             else if (InternManager.Instance.IsCurrentMoonCompanyMoon()
+                    && StartOfRound.Instance.shipHasLanded
                     && NpcController.HasToMove)
             {
                 NavigationGrid companyMoonGrid = InternManager.Instance.RequestCompanyMoonGrid(cellSize: agent.radius,
-                                                                                                 agentRadius: agent.radius,
-                                                                                                 agentHeight: agent.height);
+                                                                                               agentRadius: agent.radius,
+                                                                                               agentHeight: agent.height);
                 internNavigator.Initialize(companyMoonGrid);
                 moveWithNavigator = true;
             }

@@ -20,6 +20,7 @@ namespace LethalInternship.Core.Managers
                     worldWidth: 25f,
                     worldHeight: 10f,
                     cellSize: cellSize,
+                    rayStartHeight: 1f,
                     obstacleMask: StartOfRound.Instance.collidersAndRoomMaskAndDefault,
                     floorMask: StartOfRound.Instance.walkableSurfacesMask,
                     agentRadius: agentRadius,
@@ -38,8 +39,8 @@ namespace LethalInternship.Core.Managers
         }
 
         public NavigationGrid RequestCompanyMoonGrid(float cellSize,
-                                                      float agentRadius,
-                                                      float agentHeight)
+                                                     float agentRadius,
+                                                     float agentHeight)
         {
             if (_companyMoonGrid == null)
             {
@@ -48,6 +49,7 @@ namespace LethalInternship.Core.Managers
                     worldWidth: 40f,
                     worldHeight: 50f,
                     cellSize: cellSize,
+                    rayStartHeight: 3f,
                     obstacleMask: StartOfRound.Instance.collidersAndRoomMaskAndDefault,
                     floorMask: StartOfRound.Instance.walkableSurfacesMask,
                     agentRadius: agentRadius,

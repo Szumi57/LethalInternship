@@ -32,10 +32,11 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         public BehaviourTreeStatus Action(BTContext context)
         {
             InternAI ai = context.InternAI;
+            context.ForcePickup = false;
 
             if (context.TargetItem != null)
             {
-                if (InternManager.Instance.IsGrabbableObjectGrabbable(context.TargetItem))
+                if (InternManager.Instance.IsGrabbableObjectGrabbable(context.TargetItem, context.ForcePickup))
                     return BehaviourTreeStatus.Success;
 
                 CleanItemsToCheck(context);
@@ -46,7 +47,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 itemIndex = 0;
                 CleanTempLists();
 
-                InternManager.Instance.LookingForItemsToGrabInMap(itemsToCheck);
+                InternManager.Instance.LookingForItemsToGrabInMap(itemsToCheck, context.ForcePickup);
                 for (int i = 0; i < itemsToCheck.Count; i++)
                 {
                     //Debug.Log($"{ai.Npc.playerUsername} itemsToCheck[{i}] ? {itemsToCheck[i].itemProperties.itemName}");

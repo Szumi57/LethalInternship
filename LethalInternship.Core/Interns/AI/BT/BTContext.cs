@@ -26,6 +26,7 @@ namespace LethalInternship.Core.Interns.AI.BT
             NbItemsToCheck = nbItemsToCheck;
         }
         public bool cancelScavenging;
+        public bool ForcePickup = false;
 
         // No use for now, target always known
         public Vector3? TargetLastKnownPosition;

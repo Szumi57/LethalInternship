@@ -564,9 +564,18 @@ namespace LethalInternship.Core.Managers
 
                 // Scavenge
                 case EnumInputAction.ScavengeToShip:
-                    new ScavengeToDropLocationAbility(EnumCommandTypes.ScavengingToShip, identitiesToOrder).Activate();
-                    CommandContextService.Instance.ExitCommandMode();
-                    UIManager.Instance.HideAll();
+                    if (InternManager.Instance.IsCurrentMoonCompanyMoon())
+                    {
+                        new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInShip, identitiesToOrder).Activate();
+                        CommandContextService.Instance.ExitCommandMode();
+                        UIManager.Instance.HideAll();
+                    }
+                    else
+                    {
+                        new ScavengeToDropLocationAbility(EnumCommandTypes.ScavengingToShip, identitiesToOrder).Activate();
+                        CommandContextService.Instance.ExitCommandMode();
+                        UIManager.Instance.HideAll();
+                    }
                     break;
                 case EnumInputAction.ScavengeToCruiser:
                     new ScavengeToDropLocationAbility(EnumCommandTypes.ScavengingToCruiser, identitiesToOrder).Activate();

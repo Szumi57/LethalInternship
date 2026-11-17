@@ -23,9 +23,17 @@ namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
                 return true;
             }
 
-            Vector3 currentPoint = context.PathfindingContext.GetCurrentTargetPos(context.PathController.IndexCurrentPoint,
-                                                                                  context.PathController.PathIds,
-                                                                                  ai.transform.position);
+            Vector3 currentPoint;
+            if (ai.IsAgentInValidState())
+            {
+                currentPoint = context.PathfindingContext.GetCurrentTargetPos(context.PathController.IndexCurrentPoint,
+                                                                              context.PathController.PathIds,
+                                                                              ai.transform.position);
+            }
+            else
+            {
+                currentPoint = context.PathfindingContext.Destination.GetClosestPointTo(ai.transform.position);
+            }
 
             float sqrHorizontalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(1, 0, 1)).sqrMagnitude;
             float sqrVerticalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(0, 1, 0)).sqrMagnitude;

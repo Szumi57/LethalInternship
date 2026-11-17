@@ -108,6 +108,8 @@ namespace LethalInternship.SharedAbstractions.Managers
 
         void GetListOfAvailableSuitIDs(List<int> indexesSpawnedSuits);
 
+        DepositItemsDesk? GetDepositItemsDesk();
+
         bool IsCurrentMoonCompanyMoon();
     }
 }

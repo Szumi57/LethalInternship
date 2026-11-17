@@ -45,6 +45,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         void SetCommandToUnloadFromCruiser();
         void SetCommandToUnloadFromGatheringPoint();
         void SetCommandToWaitForCommand(bool wait);
+        void SetCommandToSellItemsInShip();
 
         EnumTempCommandFeedback TempCommandFeedback { get; }
         void SetCommandFeedback(EnumTempCommandFeedback commandFeedback);
@@ -55,11 +56,22 @@ namespace LethalInternship.SharedAbstractions.Interns
 
         void SyncJump();
         void SyncLandFromJump(bool fallHard);
-        void DropItem(GrabbableObject itemToDrop);
+
         GrabbableObject? ChooseFirstPickedUpItem(EnumOptionsGetItems options);
         GrabbableObject? ChooseLastPickedUpItem(EnumOptionsGetItems options);
+        void DropItem(GrabbableObject itemToDrop,
+                      bool placeObject = false,
+                      NetworkObject parentObjectTo = null!,
+                      Vector3 placePosition = default(Vector3));
         void DropTwoHandItem();
-        void DropAllItems(EnumOptionsGetItems dropOptions, bool waitBetweenItems = true);
+        void DropAllItems(EnumOptionsGetItems dropOptions,
+                          bool waitBetweenItems = true,
+                          bool placeObject = false,
+                          NetworkObject parentObjectTo = null!,
+                          Vector3 placePosition = default(Vector3));
+        void DropAllItemsOnCounter(EnumOptionsGetItems dropOptions,
+                                          DepositItemsDesk depositItemsDesk,
+                                          bool waitBetweenItems = true);
         void StopSinkingState();
 
         Action<IInternAI>? OnInternDead { get; set; }

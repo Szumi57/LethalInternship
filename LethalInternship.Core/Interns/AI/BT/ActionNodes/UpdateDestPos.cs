@@ -13,6 +13,10 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
     {
         private DJKStaticPoint _shipStaticPoint = new DJKStaticPoint("Ship drop location");
         private DJKStaticPoint _gatheringPointStaticPoint = new DJKStaticPoint("GatheringPoint");
+        private DJKStaticPoint _depositDeskStaticPoint = new DJKStaticPoint("DepositDeskPoint");
+
+        private DepositItemsDesk? currentDesk = null;
+        private Vector3 pointOnDesk;
 
         public BehaviourTreeStatus Action(BTContext context)
         {
@@ -53,6 +57,22 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
                     _gatheringPointStaticPoint.Position = gatheringIP.Point;
                     context.PathfindingContext.SetDestination(_gatheringPointStaticPoint.Clone(InternManager.Instance.Pools));
+                    break;
+                case EnumCommandTypes.SellItemsInShip:
+                case EnumCommandTypes.SellItemsInCruiser:
+                case EnumCommandTypes.SellItemsOnGatheringPoint:
+                    // Where to put items ?
+                    DepositItemsDesk? desk = InternManager.Instance.GetDepositItemsDesk();
+                    if (desk != null)
+                    {
+                        if (desk != currentDesk)
+                            pointOnDesk = RoundManager.RandomPointInBounds(desk.triggerCollider.bounds);
+
+                        currentDesk = desk;
+
+                        _depositDeskStaticPoint.Position = pointOnDesk;
+                        context.PathfindingContext.SetDestination(_depositDeskStaticPoint.Clone(InternManager.Instance.Pools));
+                    }
                     break;
             }
 

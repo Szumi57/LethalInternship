@@ -17,5 +17,8 @@
         DropAllItemsInCruiser,
         UnloadCruiser,
         UnloadGatheringPoint,
+        SellItemsInShip,
+        SellItemsInCruiser,
+        SellItemsOnGatheringPoint,
     }
 }
