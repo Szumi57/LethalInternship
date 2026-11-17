@@ -60,6 +60,8 @@ namespace LethalInternship.Core.Interns.AI
         private EnumStateControllerMovement StateControllerMovement;
         private float updateDestinationIntervalInternAI;
 
+        private InternNavigator internNavigator = new InternNavigator();
+
         public LineRendererUtil LineRendererUtil = null!;
 
         public override void Awake()
@@ -594,7 +596,7 @@ namespace LethalInternship.Core.Interns.AI
             }
             else if (Npc.isInElevator
                     && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving)
-                    && NpcController.HasToMove)
+                    && (NpcController.HasToMove || isProgressiveTeleporting))
             {
                 NavigationGrid shipGrid = InternManager.Instance.RequestShipGrid(shipTransform: Npc.transform.parent,
                                                                                  cellSize: 0.5f,
@@ -605,7 +607,7 @@ namespace LethalInternship.Core.Interns.AI
             }
             else if (InternManager.Instance.IsCurrentMoonCompanyMoon()
                     && StartOfRound.Instance.shipHasLanded
-                    && NpcController.HasToMove)
+                    && (NpcController.HasToMove || isProgressiveTeleporting))
             {
                 NavigationGrid companyMoonGrid = InternManager.Instance.RequestCompanyMoonGrid(cellSize: agent.radius,
                                                                                                agentRadius: agent.radius,
@@ -616,25 +618,79 @@ namespace LethalInternship.Core.Interns.AI
 
             if (moveWithNavigator)
             {
-                internNavigator.SetDestination(base.destination, Npc.transform.position);
-                var direction = internNavigator.GetUpdatedDirection(Npc.transform.position, Npc.transform.up);
-                if (internNavigator.ShouldTeleport) // Teleport ?
+                if (isProgressiveTeleporting)
                 {
-                    Npc.thisController.enabled = false;
-                    Npc.transform.position = internNavigator.TeleportPosition;
-                    Npc.thisController.enabled = true;
+                    UpdateProgressiveTeleport();
                 }
-                else if (direction.HasValue) // Move
+                else
                 {
-                    Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * 5.0f * Time.deltaTime);
-                    if (direction.Value.sqrMagnitude > 0.001f)
-                        Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
+                    internNavigator.SetDestination(base.destination, Npc.transform.position);
+                    var direction = internNavigator.GetUpdatedDirection(Npc.transform.position, Npc.transform.up);
+
+                    if (internNavigator.ShouldTeleport)
+                    {
+                        StartProgressiveTeleport(internNavigator.TeleportPosition);
+                    }
+                    else if (direction.HasValue)
+                    {
+                        Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * 5.0f * Time.deltaTime);
+
+                        if (direction.Value.sqrMagnitude > 0.001f)
+                        {
+                            Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
+                        }
+                    }
                 }
             }
         }
 
-        private InternNavigator internNavigator = new InternNavigator();
+        private void UpdateProgressiveTeleport()
+        {
+            float speed = PluginRuntimeProvider.Context.Config.InternSpeed * 5f;
 
+            Vector3 currentPosition = Npc.transform.position;
+
+            Vector3 nextPosition = Vector3.MoveTowards(
+                currentPosition,
+                progressiveTeleportTarget,
+                speed * Time.deltaTime
+            );
+
+            Vector3 movement = nextPosition - currentPosition;
+
+            // Déplacement sans collision.
+            Npc.transform.position = nextPosition;
+
+            Vector3 direction = movement;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                Npc.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+            }
+
+            if ((nextPosition - progressiveTeleportTarget).sqrMagnitude < 0.0001f)
+            {
+                FinishProgressiveTeleport();
+            }
+        }
+
+        private void StartProgressiveTeleport(Vector3 target)
+        {
+            progressiveTeleportTarget = target;
+            isProgressiveTeleporting = true;
+            Npc.thisController.enabled = false;
+        }
+
+        private void FinishProgressiveTeleport()
+        {
+            Npc.transform.position = progressiveTeleportTarget;
+            Npc.thisController.enabled = true;
+            Npc.ResetFallGravity();
+            isProgressiveTeleporting = false;
+        }
+
+        private bool isProgressiveTeleporting;
+        private Vector3 progressiveTeleportTarget;
 
         private bool ShouldFreeMovement()
         {
