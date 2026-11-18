@@ -412,11 +412,6 @@ namespace LethalInternship.Core.Interns.AI
             }
         }
 
-        public void ReParentIntern(Transform newParent)
-        {
-            NpcController.ReParentNotSpawnedTransform(newParent);
-        }
-
         public string GetSizedBillboardStateIndicator()
         {
             int size = Math.Clamp((int)(100f + 2.5f * NpcController.GetSqrDistanceWithLocalPlayer()),

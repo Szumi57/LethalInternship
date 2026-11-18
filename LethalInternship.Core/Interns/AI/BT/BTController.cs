@@ -677,6 +677,7 @@ namespace LethalInternship.Core.Interns.AI.BT
                                     .Sequence("Go grab if item found")
                                         .Do("CheckForItemsInShip", t => actions["CheckForItemsInShip"].Action(BTContext))
                                         .Condition("<IsTargetItemValid>", t => conditions["IsTargetItemValid"].Condition(BTContext))
+                                        .Do("UpdateDestPos", t => actions["UpdateDestPos"].Action(BTContext))
                                         .Do("VoiceScavenging", t => actions["VoiceScavenging"].Action(BTContext))
                                         .Selector("Go to object or grab")
                                             .Splice(CreateSubTreeGoToObject())

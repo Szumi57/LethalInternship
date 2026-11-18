@@ -427,7 +427,11 @@ namespace LethalInternship.Core.Interns.AI
         private bool IsAgentPossible()
         {
             if (Npc.isInElevator
-                /*&& (StartOfRound.Instance.shipIsLeaving || !StartOfRound.Instance.shipHasLanded)*/)
+                && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving))
+            {
+                return false;
+            }
+            if (isProgressiveTeleporting)
             {
                 return false;
             }
@@ -633,7 +637,7 @@ namespace LethalInternship.Core.Interns.AI
                     }
                     else if (direction.HasValue)
                     {
-                        Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * 5.0f * Time.deltaTime);
+                        Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator * Time.deltaTime);
 
                         if (direction.Value.sqrMagnitude > 0.001f)
                         {
@@ -646,7 +650,7 @@ namespace LethalInternship.Core.Interns.AI
 
         private void UpdateProgressiveTeleport()
         {
-            float speed = PluginRuntimeProvider.Context.Config.InternSpeed * 5f;
+            float speed = PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator;
 
             Vector3 currentPosition = Npc.transform.position;
 
@@ -691,6 +695,7 @@ namespace LethalInternship.Core.Interns.AI
 
         private bool isProgressiveTeleporting;
         private Vector3 progressiveTeleportTarget;
+        private readonly float speedMultiplierManualNavigator = 6f;
 
         private bool ShouldFreeMovement()
         {

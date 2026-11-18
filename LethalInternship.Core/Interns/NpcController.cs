@@ -1736,26 +1736,6 @@ namespace LethalInternship.Core.Interns
             //}
         }
 
-        public void ReParentNotSpawnedTransform(Transform newParent)
-        {
-            if (Npc.transform.parent != newParent)
-            {
-                foreach (NetworkObject networkObject in Npc.GetComponentsInChildren<NetworkObject>())
-                {
-                    networkObject.AutoObjectParentSync = false;
-                }
-
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} ReParent parent before {Npc.transform.parent}");
-                Npc.transform.parent = newParent;
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} ReParent parent after {Npc.transform.parent}");
-
-                foreach (NetworkObject networkObject in Npc.GetComponentsInChildren<NetworkObject>())
-                {
-                    networkObject.AutoObjectParentSync = true;
-                }
-            }
-        }
-
         public bool CheckConditionsForSinkingInQuicksandIntern()
         {
             if (!IsTouchingGround)
