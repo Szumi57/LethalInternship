@@ -108,7 +108,7 @@ namespace LethalInternship.Core.Managers
             RegisterAINoiseListener(Time.fixedDeltaTime);
         }
 
-        private float poolLogTimer;
+        private float _debugTimer;
         private void Update()
         {
             CheckAnimationsCulling();
@@ -117,19 +117,32 @@ namespace LethalInternship.Core.Managers
 
             ProcessCalculatePathQueue();
 
-            //poolLogTimer += Time.deltaTime;
-            //if (poolLogTimer >= 2f)
+            if (this.IsServer)
+            {
+                CheckForResurrectedInterns();
+            }
+
+            // -----
+            // DEBUG
+            // -----
+            //_debugTimer += Time.deltaTime;
+
+            //if (_debugTimer >= 2f)
             //{
-            //    poolLogTimer -= 2f;
+            //    _debugTimer -= 2f;
             //    Debug.Log("Pools.LogStats -------------------");
             //    Pools.LogStats();
             //    Debug.Log("----------------------------------");
             //}
 
-            if (this.IsServer)
-            {
-                CheckForResurrectedInterns();
-            }
+            //if (_debugTimer >= 0.17f)
+            //{
+            //    _debugTimer = 0f;
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GrabIntern.IsPressed()) { float x = 0.05f; if (Keyboard.current.leftShiftKey.isPressed) { x *= -1; } DebugShiftNewGrid(x: x); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.ManageIntern.IsPressed()) { float z = 0.05f; if (Keyboard.current.leftShiftKey.isPressed) { z *= -1; } DebugShiftNewGrid(0, 0, z: z); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.MakeInternLookAtPosition.IsPressed()) { float w = 0.1f; if (Keyboard.current.leftShiftKey.isPressed) { w *= -1; } DebugShiftNewGrid(0, 0, 0, width: w); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GiveItemToIntern.IsPressed()) { float h = 0.1f; if (Keyboard.current.leftShiftKey.isPressed) { h *= -1; } DebugShiftNewGrid(0, 0, 0, 0, height: h); }
+            //}
         }
 
         public void Init()

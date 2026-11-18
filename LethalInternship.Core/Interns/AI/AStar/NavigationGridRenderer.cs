@@ -5,12 +5,12 @@ namespace LethalInternship.Core.Interns.AI.AStar
 {
     public class NavigationGridRenderer : MonoBehaviour
     {
-        private NavigationGrid grid;
+        private NavigationGrid grid = null!;
 
-        private MeshFilter meshFilter;
-        private MeshRenderer meshRenderer;
+        private MeshFilter meshFilter = null!;
+        private MeshRenderer meshRenderer = null!;
 
-        private Mesh gridMesh;
+        private Mesh gridMesh = null!;
 
         public void Initialize(NavigationGrid navigationGrid)
         {
@@ -41,8 +41,11 @@ namespace LethalInternship.Core.Interns.AI.AStar
             Refresh();
         }
 
-        public void Refresh()
+        public void Refresh(NavigationGrid? newGrid = null)
         {
+            if (newGrid != null)
+                grid = newGrid;
+
             if (grid == null)
                 return;
 

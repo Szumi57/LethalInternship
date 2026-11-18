@@ -12,6 +12,10 @@ namespace LethalInternship.Core.Interns.AI.AStar
         private float rayStartHeight = 5f;
         public float RayDistance = 10f;
 
+        public Vector3 Origin { get; private set; }
+        public float WorldWidth { get; private set; }
+        public float WorldHeight { get; private set; }
+
         public int Width { get; private set; }
         public int Height { get; private set; }
 
@@ -21,15 +25,15 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         public GridCell[,] Cells { get; private set; }
 
+        public float AgentRadius { get; private set; }
+        public float AgentHeight { get; private set; }
+
         // Origine du coin inférieur gauche de la grille.
         private Vector3 originLocal;
 
         // Paramètres physiques.
         private LayerMask obstacleMask;
         private LayerMask floorMask;
-
-        private float agentRadius;
-        private float agentHeight;
 
         public NavigationGrid(
             Vector3 origin,
@@ -51,15 +55,18 @@ namespace LethalInternship.Core.Interns.AI.AStar
             CellSize = cellSize;
             this.rayStartHeight = rayStartHeight;
 
+            WorldWidth = worldWidth;
             Width = Mathf.CeilToInt(worldWidth / cellSize);
+            WorldHeight = worldHeight;
             Height = Mathf.CeilToInt(worldHeight / cellSize);
 
             this.obstacleMask = obstacleMask;
             this.floorMask = floorMask;
 
-            this.agentRadius = agentRadius;
-            this.agentHeight = Mathf.Max(agentHeight, agentRadius * 2f);
+            this.AgentRadius = agentRadius;
+            this.AgentHeight = Mathf.Max(agentHeight, agentRadius * 2f);
 
+            Origin = origin;
             originLocal = WorldToLocal(origin);
 
             Cells = new GridCell[Width, Height];
@@ -71,8 +78,8 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         public void BuildGrid()
         {
-            float radius = agentRadius;
-            float height = Mathf.Max(agentHeight, radius * 2f);
+            float radius = AgentRadius;
+            float height = Mathf.Max(AgentHeight, radius * 2f);
 
             for (int x = 0; x < Width; x++)
             {

@@ -8,6 +8,8 @@ namespace LethalInternship.Core.Managers
         private NavigationGrid _shipGrid = null!;
         private NavigationGrid _companyMoonGrid = null!;
 
+        private GameObject _debugRendererCompanyMoonGridObject = null!;
+
         public NavigationGrid RequestShipGrid(Transform shipTransform,
                                               float cellSize,
                                               float agentRadius,
@@ -45,8 +47,8 @@ namespace LethalInternship.Core.Managers
             if (_companyMoonGrid == null)
             {
                 _companyMoonGrid = new NavigationGrid(
-                    origin: new Vector3(-27.80f, -2.63f, -36.92f),
-                    worldWidth: 40f,
+                    origin: new Vector3(-28.05f, -2.63f, -38.07f),
+                    worldWidth: 43.5f,
                     worldHeight: 50f,
                     cellSize: cellSize,
                     rayStartHeight: 3f,
@@ -59,12 +61,42 @@ namespace LethalInternship.Core.Managers
                 Debug.Log("Building companyMoonGrid A* graph");
                 _companyMoonGrid.BuildGrid();
 
-                GameObject debugObject = new GameObject("NavigationCompanyMoonGridDebug");
-                NavigationGridRenderer renderer = debugObject.AddComponent<NavigationGridRenderer>();
+                _debugRendererCompanyMoonGridObject = new GameObject("NavigationCompanyMoonGridDebug");
+                NavigationGridRenderer renderer = _debugRendererCompanyMoonGridObject.AddComponent<NavigationGridRenderer>();
                 renderer.Initialize(_companyMoonGrid);
             }
 
             return _companyMoonGrid;
+        }
+
+        private void DebugShiftNewGrid(float x,
+                                  float y = 0f,
+                                  float z = 0f,
+                                  float width = 0f,
+                                  float height = 0f)
+        {
+            if (_companyMoonGrid == null)
+                return;
+
+            Vector3 newOrigin = _companyMoonGrid.Origin + new Vector3(x, y, z);
+            float newWidth = _companyMoonGrid.WorldWidth + width;
+            float newHeight = _companyMoonGrid.WorldHeight + height;
+            Debug.Log($"DebugShiftNewGrid companyMoonGrid -> newOrigin {newOrigin}, newWidth {newWidth}, newHeight {newHeight}");
+
+            _companyMoonGrid = new NavigationGrid(
+                    origin: newOrigin,
+                    worldWidth: newWidth,
+                    worldHeight: newHeight,
+                    cellSize: _companyMoonGrid.CellSize,
+                    rayStartHeight: 3f,
+                    obstacleMask: StartOfRound.Instance.collidersAndRoomMaskAndDefault,
+                    floorMask: StartOfRound.Instance.walkableSurfacesMask,
+                    agentRadius: _companyMoonGrid.AgentRadius,
+                    agentHeight: _companyMoonGrid.AgentHeight,
+                    frame: null
+                );
+            _companyMoonGrid.BuildGrid();
+            _debugRendererCompanyMoonGridObject.GetComponent<NavigationGridRenderer>().Refresh(_companyMoonGrid);
         }
     }
 }
