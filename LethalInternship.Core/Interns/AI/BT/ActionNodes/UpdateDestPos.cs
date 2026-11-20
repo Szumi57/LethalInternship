@@ -60,8 +60,9 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                     context.PathfindingContext.SetDestination(_gatheringPointStaticPoint.Clone(InternManager.Instance.Pools));
                     break;
                 case EnumCommandTypes.SellItemsInShip:
-                case EnumCommandTypes.SellItemsInCruiser:
                 case EnumCommandTypes.SellItemsOnGatheringPoint:
+                case EnumCommandTypes.SellItemsOnMap:
+                case EnumCommandTypes.SellItemsInHands:
                     if (context.TargetItem == null
                         || !ai.AreFreeSlotsAvailable())
                     {

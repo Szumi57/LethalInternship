@@ -566,7 +566,7 @@ namespace LethalInternship.Core.Managers
                 case EnumInputAction.ScavengeToShip:
                     if (InternManager.Instance.IsCurrentMoonCompanyMoon())
                     {
-                        new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInShip, identitiesToOrder).Activate();
+                        new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInHands, identitiesToOrder).Activate();
                         CommandContextService.Instance.ExitCommandMode();
                         UIManager.Instance.HideAll();
                     }

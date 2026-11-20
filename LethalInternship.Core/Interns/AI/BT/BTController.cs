@@ -88,6 +88,7 @@ namespace LethalInternship.Core.Interns.AI.BT
                 { "CheckForEnemies", new CheckForEnemies() },
                 { "CheckForItemsInCruiser", new CheckForItemsInCruiser() },
                 { "CheckForItemsInMap", new CheckForItemsInMap() },
+                { "CheckForItemsInMapSimple", new CheckForItemsInMapSimple() },
                 { "CheckForItemsInRange", new CheckForItemsInRange() },
                 { "CheckForItemsInShip", new CheckForItemsInShip() },
                 { "CheckForItemsNearGatheringPoint", new CheckForItemsNearGatheringPoint() },
@@ -130,7 +131,11 @@ namespace LethalInternship.Core.Interns.AI.BT
                 { "IsCommandScavengingMode", new IsCommandThis(new EnumCommandTypes[] { EnumCommandTypes.ScavengingToShip, EnumCommandTypes.ScavengingToCruiser, EnumCommandTypes.ScavengingToGatheringPoint }) },
                 { "IsCommandScavengingToPos", new IsCommandThis(new EnumCommandTypes[] { EnumCommandTypes.ScavengingToShip, EnumCommandTypes.ScavengingToGatheringPoint }) },
                 { "IsCommandScavengingToCruiser", new IsCommandThis(EnumCommandTypes.ScavengingToCruiser) },
+                { "IsCommandSellItemsInCruiser", new IsCommandThis(EnumCommandTypes.SellItemsInCruiser) },
                 { "IsCommandSellItemsInShip", new IsCommandThis(EnumCommandTypes.SellItemsInShip) },
+                { "IsCommandSellItemsOnGatheringPoint", new IsCommandThis(EnumCommandTypes.SellItemsOnGatheringPoint) },
+                { "IsCommandSellItemsOnMap", new IsCommandThis(EnumCommandTypes.SellItemsOnMap) },
+                { "IsCommandSellItemsInHands", new IsCommandThis(EnumCommandTypes.SellItemsInHands) },
                 { "IsCommandUnloadCruiser", new IsCommandThis(EnumCommandTypes.UnloadCruiser) },
                 { "IsCommandUnloadGatheringPoint", new IsCommandThis(EnumCommandTypes.UnloadGatheringPoint) },
                 { "IsCommandWaitForCommand", new IsCommandThis(EnumCommandTypes.WaitForCommand) },
@@ -394,6 +399,7 @@ namespace LethalInternship.Core.Interns.AI.BT
                                 .Splice(CreateSubTreeFollowPlayer())
                             .End()
 
+                            // Unload items to ship
                             .Sequence("Command Unload from cruiser")
                                 .Condition("<IsCommandUnloadCruiser>", t => conditions["IsCommandUnloadCruiser"].Condition(BTContext))
                                 .Splice(CreateSubTreeUnloadCruiser())
@@ -404,14 +410,40 @@ namespace LethalInternship.Core.Interns.AI.BT
                                 .Splice(CreateSubTreeUnloadGatheringPoint())
                             .End()
 
+                            // Scavenge
                             .Sequence("Command scavenging")
                                 .Condition("<isCommand ScavengingMode>", t => conditions["IsCommandScavengingMode"].Condition(BTContext))
                                 .Splice(CreateSubTreeScavenging())
                             .End()
 
+                            // Sell items 
+                            .Sequence("Command sell items in cruiser")
+                                .Condition("<IsCommand SellItemsInCruiser>", t => conditions["IsCommandSellItemsInCruiser"].Condition(BTContext))
+                                .Splice(CreateSubTreeSellItemsInCruiser())
+                            .End()
+
                             .Sequence("Command sell items in ship")
                                 .Condition("<isCommand SellItemsInShip>", t => conditions["IsCommandSellItemsInShip"].Condition(BTContext))
                                 .Splice(CreateSubTreeSellItemsInShip())
+                            .End()
+
+                            .Sequence("Command sell items on gathering point")
+                                .Condition("<IsCommand SellItemsOnGatheringPoint>", t => conditions["IsCommandSellItemsOnGatheringPoint"].Condition(BTContext))
+                                .Splice(CreateSubTreeSellItemsOnGatheringPoint())
+                            .End()
+
+                            .Sequence("Command sell items on map")
+                                .Condition("<IsCommand SellItemsOnMap>", t => conditions["IsCommandSellItemsOnMap"].Condition(BTContext))
+                                .Splice(CreateSubTreeSellItemsOnMap())
+                            .End()
+
+                            .Sequence("Command sell items in hands")
+                                .Condition("<IsCommand SellItemsInHands>", t => conditions["IsCommandSellItemsInHands"].Condition(BTContext))
+                                .Do("UpdateDestPos", t => actions["UpdateDestPos"].Action(BTContext))
+                                .Selector("Go to position or drop object")
+                                    .Splice(CreateSubTreeGoToPosition())
+                                    .Do("PlaceAllItemsOnCounter", t => actions["PlaceAllItemsOnCounter"].Action(BTContext))
+                                .End()
                             .End()
 
                         //.Do("checkLOSForClosestPlayer", t => actions["CheckLOSForClosestPlayer"].Action(BTContext))
@@ -602,6 +634,8 @@ namespace LethalInternship.Core.Interns.AI.BT
                         .Build();
         }
 
+        // Unload items to ship
+        // --------------------
         private IBehaviourTreeNode CreateSubTreeUnloadCruiser()
         {
             var builder = new BehaviourTreeBuilder();
@@ -666,6 +700,38 @@ namespace LethalInternship.Core.Interns.AI.BT
                         .Build();
         }
 
+        // Sell items
+        // ----------
+        private IBehaviourTreeNode CreateSubTreeSellItemsInCruiser()
+        {
+            var builder = new BehaviourTreeBuilder();
+            return builder
+                        .Selector("Return to item location or sell ?")
+                            .Sequence("Look for items if hands free")
+                                .Condition("<AreFreeSlotsAvailable>", t => conditions["AreFreeSlotsAvailable"].Condition(BTContext))
+                                .Selector("Cancel scavenging ?")
+                                    .Sequence("Go grab if item found")
+                                        .Do("CheckForItemsInCruiser", t => actions["CheckForItemsInCruiser"].Action(BTContext))
+                                        .Condition("<IsTargetItemValid>", t => conditions["IsTargetItemValid"].Condition(BTContext))
+                                        .Do("VoiceScavenging", t => actions["VoiceScavenging"].Action(BTContext))
+                                        .Splice(CreateSubTreeGoToVehicle(actionInCruiser: "GrabItemBehavior"))
+                                    .End()
+                                    .Do("CancelGoToItem", t => actions["CancelGoToItem"].Action(BTContext))
+                                .End()
+                            .End()
+
+                            .Sequence("Drop to drop location")
+                                .Do("VoiceScavenging", t => actions["VoiceScavenging"].Action(BTContext))
+                                .Do("UpdateDestPos", t => actions["UpdateDestPos"].Action(BTContext))
+                                .Selector("Go to position or drop object")
+                                    .Splice(CreateSubTreeGoToPosition())
+                                    .Do("PlaceAllItemsOnCounter", t => actions["PlaceAllItemsOnCounter"].Action(BTContext))
+                                .End()
+                            .End()
+                        .End()
+                        .Build();
+        }
+
         private IBehaviourTreeNode CreateSubTreeSellItemsInShip()
         {
             var builder = new BehaviourTreeBuilder();
@@ -700,5 +766,71 @@ namespace LethalInternship.Core.Interns.AI.BT
                         .Build();
         }
 
+        private IBehaviourTreeNode CreateSubTreeSellItemsOnGatheringPoint()
+        {
+            var builder = new BehaviourTreeBuilder();
+            return builder
+                        .Selector("Return to item location or sell ?")
+                            .Sequence("Look for items if hands free")
+                                .Condition("<AreFreeSlotsAvailable>", t => conditions["AreFreeSlotsAvailable"].Condition(BTContext))
+                                .Selector("Cancel scavenging ?")
+                                    .Sequence("Go grab if item found")
+                                        .Do("CheckForItemsNearGatheringPoint", t => actions["CheckForItemsNearGatheringPoint"].Action(BTContext))
+                                        .Condition("<IsTargetItemValid>", t => conditions["IsTargetItemValid"].Condition(BTContext))
+                                        .Do("VoiceScavenging", t => actions["VoiceScavenging"].Action(BTContext))
+                                        .Do("UpdateDestPos", t => actions["UpdateDestPos"].Action(BTContext))
+                                        .Selector("Go to position or drop object")
+                                            .Splice(CreateSubTreeGoToPosition())
+                                            .Do("GrabItemBehavior", t => actions["GrabItemBehavior"].Action(BTContext))
+                                        .End()
+                                    .End()
+                                    .Do("CancelGoToItem", t => actions["CancelGoToItem"].Action(BTContext))
+                                .End()
+                            .End()
+
+                            .Sequence("Drop to drop location")
+                                .Do("VoiceScavenging", t => actions["VoiceScavenging"].Action(BTContext))
+                                .Do("UpdateDestPos", t => actions["UpdateDestPos"].Action(BTContext))
+                                .Selector("Go to position or drop object")
+                                    .Splice(CreateSubTreeGoToPosition())
+                                    .Do("PlaceAllItemsOnCounter", t => actions["PlaceAllItemsOnCounter"].Action(BTContext))
+                                .End()
+                            .End()
+                        .End()
+                        .Build();
+        }
+        private IBehaviourTreeNode CreateSubTreeSellItemsOnMap()
+        {
+            var builder = new BehaviourTreeBuilder();
+            return builder
+                        .Selector("Return to item location or sell ?")
+                            .Sequence("Look for items if hands free")
+                                .Condition("<AreFreeSlotsAvailable>", t => conditions["AreFreeSlotsAvailable"].Condition(BTContext))
+                                .Selector("Cancel selling ?")
+                                    .Sequence("Go grab if item found")
+                                        .Do("CheckForItemsInMapSimple", t => actions["CheckForItemsInMapSimple"].Action(BTContext))
+                                        .Condition("<IsTargetItemValid>", t => conditions["IsTargetItemValid"].Condition(BTContext))
+                                        .Do("UpdateDestPos", t => actions["UpdateDestPos"].Action(BTContext))
+                                        .Do("VoiceScavenging", t => actions["VoiceScavenging"].Action(BTContext))
+                                        .Selector("Go to object or grab")
+                                            .Splice(CreateSubTreeGoToObject())
+                                            .Do("GrabObject", t => actions["GrabItemBehavior"].Action(BTContext))
+                                        .End()
+                                    .End()
+                                    .Do("CancelGoToItem", t => actions["CancelGoToItem"].Action(BTContext))
+                                .End()
+                            .End()
+
+                            .Sequence("Drop to drop location")
+                                .Do("VoiceScavenging", t => actions["VoiceScavenging"].Action(BTContext))
+                                .Do("UpdateDestPos", t => actions["UpdateDestPos"].Action(BTContext))
+                                .Selector("Go to position or drop object")
+                                    .Splice(CreateSubTreeGoToPosition())
+                                    .Do("PlaceAllItemsOnCounter", t => actions["PlaceAllItemsOnCounter"].Action(BTContext))
+                                .End()
+                            .End()
+                        .End()
+                        .Build();
+        }
     }
 }

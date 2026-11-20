@@ -192,9 +192,29 @@ namespace LethalInternship.Core.Interns.AI
             BTController.ResetContextNewCommandUnloadFromPos(InternManager.Instance.GatheringPoint);
         }
 
+        public void SetCommandToSellItemsInCruiser()
+        {
+            SetCommand(EnumCommandTypes.SellItemsInCruiser, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
         public void SetCommandToSellItemsInShip()
         {
             SetCommand(EnumCommandTypes.SellItemsInShip, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
+        public void SetCommandToSellItemsOnGatheringPoint()
+        {
+            SetCommand(EnumCommandTypes.SellItemsOnGatheringPoint, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
+        public void SetCommandToSellItemsOnMap()
+        {
+            SetCommand(EnumCommandTypes.SellItemsOnMap, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
+        public void SetCommandToSellItemsInHands()
+        {
+            SetCommand(EnumCommandTypes.SellItemsInHands, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
         }
 

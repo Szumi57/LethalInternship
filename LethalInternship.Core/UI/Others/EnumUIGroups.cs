@@ -16,6 +16,7 @@
         VehicleGroupButtons,
         NavigationGroupButtons,
         Other,
-        Close
+        Close,
+        SellButtons,
     }
 }

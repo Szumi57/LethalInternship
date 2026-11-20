@@ -151,7 +151,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 DrawUtil.DrawLine(ai.LineRendererUtil.GetLineRenderer(), ai.eye.position, gameObjectPosition, Color.green);
                 if (sqrDistanceEyeGameObject < Const.INTERN_OBJECT_AWARNESS * Const.INTERN_OBJECT_AWARNESS)
                 {
-                    PluginLoggerHook.LogDebug?.Invoke($"awareness {grabbableObject.name}");
+                    //PluginLoggerHook.LogDebug?.Invoke($"awareness {grabbableObject.name}");
                 }
                 // Object visible ?
                 else if (!Physics.Linecast(ai.eye.position, gameObjectPosition, 134217984))
@@ -160,7 +160,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                     if (Vector3.Angle(ai.eye.forward, to) < Const.INTERN_FOV)
                     {
                         // Object in FOV
-                        PluginLoggerHook.LogDebug?.Invoke($"LOS {grabbableObject.name}");
+                        //PluginLoggerHook.LogDebug?.Invoke($"LOS {grabbableObject.name}");
                     }
                     else
                     {

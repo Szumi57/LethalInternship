@@ -45,7 +45,12 @@ namespace LethalInternship.SharedAbstractions.Interns
         void SetCommandToUnloadFromCruiser();
         void SetCommandToUnloadFromGatheringPoint();
         void SetCommandToWaitForCommand(bool wait);
+
+        void SetCommandToSellItemsInCruiser();
         void SetCommandToSellItemsInShip();
+        void SetCommandToSellItemsOnGatheringPoint();
+        void SetCommandToSellItemsOnMap();
+        void SetCommandToSellItemsInHands();
 
         EnumTempCommandFeedback TempCommandFeedback { get; }
         void SetCommandFeedback(EnumTempCommandFeedback commandFeedback);

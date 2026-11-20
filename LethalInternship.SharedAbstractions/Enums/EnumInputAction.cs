@@ -34,8 +34,10 @@
         DropAllItemsInCruiser,
         SwapWeapon,
         ActivateItem,
-        SellItemsInShip,
         SellItemsInCruiser,
+        SellItemsInShip,
         SellItemsOnGatheringPoint,
+        SellItemsOnMap,
+        SellItemsInHands,
     }
 }
