@@ -48,7 +48,7 @@ namespace LethalInternship.SharedAbstractions.Interns
 
         void SetCommandToSellItemsInCruiser();
         void SetCommandToSellItemsInShip();
-        void SetCommandToSellItemsOnGatheringPoint();
+        //void SetCommandToSellItemsOnGatheringPoint();
         void SetCommandToSellItemsOnMap();
         void SetCommandToSellItemsInHands();
 

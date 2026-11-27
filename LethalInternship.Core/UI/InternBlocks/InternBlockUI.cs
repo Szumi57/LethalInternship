@@ -16,7 +16,7 @@ namespace LethalInternship.Core.UI.InternBlocks
 {
     public class InternBlockUI : MonoBehaviour,
         IRefreshableUI,
-        IGroupUI,
+        IControllerUINavigationUI,
         IPointerEnterHandler,
         IPointerExitHandler,
         IPointerClickHandler,
@@ -76,7 +76,7 @@ namespace LethalInternship.Core.UI.InternBlocks
 
         private bool isStateValid => !isNotInteractable && IdentityManager.Instance.IsIdentityValidToCommand(identity);
 
-        public EnumUIGroups GroupUI => EnumUIGroups.InternsList;
+        public EnumControllerUINavigationGroup NavigationGroup => EnumControllerUINavigationGroup.InternsList;
 
         void OnEnable()
         {
@@ -116,8 +116,11 @@ namespace LethalInternship.Core.UI.InternBlocks
             // Typing animation
             NameText.text = string.Empty;
             currentText = string.Empty;
-            typingCoroutine = StartCoroutine(TypeText());
-            cursorCoroutine = StartCoroutine(CursorBlink());
+            if (this.gameObject.activeSelf)
+            {
+                typingCoroutine = StartCoroutine(TypeText());
+                cursorCoroutine = StartCoroutine(CursorBlink());
+            }
 
             Refresh();
         }
@@ -262,6 +265,9 @@ namespace LethalInternship.Core.UI.InternBlocks
 
         private void StopTypeTextCoroutine()
         {
+            if (!this.gameObject.activeSelf)
+                return;
+
             StopAllCoroutines();
             NameText.text = string.Empty;
             currentText = string.Empty;

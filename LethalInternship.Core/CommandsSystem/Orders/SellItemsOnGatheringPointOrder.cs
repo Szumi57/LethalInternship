@@ -12,7 +12,7 @@ namespace LethalInternship.Core.CommandsSystem.Orders
 
         public override void ApplyTo(IInternAI intern)
         {
-            intern.SetCommandToSellItemsOnGatheringPoint();
+            //intern.SetCommandToSellItemsOnGatheringPoint();
         }
     }
 }

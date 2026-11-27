@@ -18,7 +18,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
         public void OnPointerEnter(PointerEventData eventData)
         {
             if (UIManager.Instance.IsCommandsAllOpen)
-                UIManager.Instance.CommandsAllController.SetOnlyListInternsAndSuitCommandsVisible();
+                UIManager.Instance.CommandsAllController.SetLayout(Rules.CommandUILayout.InternsAndSuit);
         }
 
         public void OnPointerExit(PointerEventData eventData)
@@ -31,7 +31,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
             }
 
             if (UIManager.Instance.IsCommandsAllOpen)
-                UIManager.Instance.CommandsAllController.SetAllVisible();
+                UIManager.Instance.CommandsAllController.SetLayout(Rules.CommandUILayout.Full);
         }
     }
 }

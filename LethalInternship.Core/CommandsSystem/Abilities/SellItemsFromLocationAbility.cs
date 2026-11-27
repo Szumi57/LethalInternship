@@ -30,9 +30,9 @@ namespace LethalInternship.Core.CommandsSystem.Abilities
                 case EnumCommandTypes.SellItemsInShip:
                     InternManager.Instance.ExecuteOrder(new SellItemsInShipOrder(IdentitiesToOrder));
                     break;
-                case EnumCommandTypes.SellItemsOnGatheringPoint:
-                    InternManager.Instance.ExecuteOrder(new SellItemsOnGatheringPointOrder(IdentitiesToOrder));
-                    break;
+                //case EnumCommandTypes.SellItemsOnGatheringPoint:
+                //    InternManager.Instance.ExecuteOrder(new SellItemsOnGatheringPointOrder(IdentitiesToOrder));
+                //    break;
                 case EnumCommandTypes.SellItemsOnMap:
                     InternManager.Instance.ExecuteOrder(new SellItemsOnMapOrder(IdentitiesToOrder));
                     break;

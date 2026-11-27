@@ -202,11 +202,11 @@ namespace LethalInternship.Core.Interns.AI
             SetCommand(EnumCommandTypes.SellItemsInShip, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
         }
-        public void SetCommandToSellItemsOnGatheringPoint()
-        {
-            SetCommand(EnumCommandTypes.SellItemsOnGatheringPoint, EnumVoicesState.NowScavenging);
-            this.PointOfInterest = null;
-        }
+        //public void SetCommandToSellItemsOnGatheringPoint()
+        //{
+        //    SetCommand(EnumCommandTypes.SellItemsOnGatheringPoint, EnumVoicesState.NowScavenging);
+        //    this.PointOfInterest = null;
+        //}
         public void SetCommandToSellItemsOnMap()
         {
             SetCommand(EnumCommandTypes.SellItemsOnMap, EnumVoicesState.NowScavenging);

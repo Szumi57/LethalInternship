@@ -133,7 +133,7 @@ namespace LethalInternship.Core.Interns.AI.BT
                 { "IsCommandScavengingToCruiser", new IsCommandThis(EnumCommandTypes.ScavengingToCruiser) },
                 { "IsCommandSellItemsInCruiser", new IsCommandThis(EnumCommandTypes.SellItemsInCruiser) },
                 { "IsCommandSellItemsInShip", new IsCommandThis(EnumCommandTypes.SellItemsInShip) },
-                { "IsCommandSellItemsOnGatheringPoint", new IsCommandThis(EnumCommandTypes.SellItemsOnGatheringPoint) },
+                //{ "IsCommandSellItemsOnGatheringPoint", new IsCommandThis(EnumCommandTypes.SellItemsOnGatheringPoint) },
                 { "IsCommandSellItemsOnMap", new IsCommandThis(EnumCommandTypes.SellItemsOnMap) },
                 { "IsCommandSellItemsInHands", new IsCommandThis(EnumCommandTypes.SellItemsInHands) },
                 { "IsCommandUnloadCruiser", new IsCommandThis(EnumCommandTypes.UnloadCruiser) },
@@ -427,10 +427,10 @@ namespace LethalInternship.Core.Interns.AI.BT
                                 .Splice(CreateSubTreeSellItemsInShip())
                             .End()
 
-                            .Sequence("Command sell items on gathering point")
-                                .Condition("<IsCommand SellItemsOnGatheringPoint>", t => conditions["IsCommandSellItemsOnGatheringPoint"].Condition(BTContext))
-                                .Splice(CreateSubTreeSellItemsOnGatheringPoint())
-                            .End()
+                            //.Sequence("Command sell items on gathering point")
+                            //    .Condition("<IsCommand SellItemsOnGatheringPoint>", t => conditions["IsCommandSellItemsOnGatheringPoint"].Condition(BTContext))
+                            //    .Splice(CreateSubTreeSellItemsOnGatheringPoint())
+                            //.End()
 
                             .Sequence("Command sell items on map")
                                 .Condition("<IsCommand SellItemsOnMap>", t => conditions["IsCommandSellItemsOnMap"].Condition(BTContext))

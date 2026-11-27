@@ -564,18 +564,9 @@ namespace LethalInternship.Core.Managers
 
                 // Scavenge
                 case EnumInputAction.ScavengeToShip:
-                    if (InternManager.Instance.IsCurrentMoonCompanyMoon())
-                    {
-                        new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInHands, identitiesToOrder).Activate();
-                        CommandContextService.Instance.ExitCommandMode();
-                        UIManager.Instance.HideAll();
-                    }
-                    else
-                    {
-                        new ScavengeToDropLocationAbility(EnumCommandTypes.ScavengingToShip, identitiesToOrder).Activate();
-                        CommandContextService.Instance.ExitCommandMode();
-                        UIManager.Instance.HideAll();
-                    }
+                    new ScavengeToDropLocationAbility(EnumCommandTypes.ScavengingToShip, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
                     break;
                 case EnumInputAction.ScavengeToCruiser:
                     new ScavengeToDropLocationAbility(EnumCommandTypes.ScavengingToCruiser, identitiesToOrder).Activate();
@@ -599,6 +590,28 @@ namespace LethalInternship.Core.Managers
                 // Context ability
                 case EnumInputAction.PointToAction:
                     new ContextOrderAbility(identitiesToOrder).Activate();
+                    break;
+
+                // Sell
+                case EnumInputAction.SellItemsInCruiser:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInCruiser, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
+                    break;
+                case EnumInputAction.SellItemsInHands:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInHands, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
+                    break;
+                case EnumInputAction.SellItemsInShip:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInShip, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
+                    break;
+                case EnumInputAction.SellItemsOnMap:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsOnMap, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
                     break;
 
                 // UI

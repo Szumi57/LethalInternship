@@ -60,11 +60,18 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                     context.PathfindingContext.SetDestination(_gatheringPointStaticPoint.Clone(InternManager.Instance.Pools));
                     break;
                 case EnumCommandTypes.SellItemsInShip:
-                case EnumCommandTypes.SellItemsOnGatheringPoint:
+                //case EnumCommandTypes.SellItemsOnGatheringPoint:
                 case EnumCommandTypes.SellItemsOnMap:
                 case EnumCommandTypes.SellItemsInHands:
-                    if (context.TargetItem == null
-                        || !ai.AreFreeSlotsAvailable())
+                    if (context.TargetItem != null && ai.AreFreeSlotsAvailable())
+                    {
+                        // Go to object
+                        _itemPoint.Transform = context.TargetItem.transform;
+                        _itemPoint.GrabDistance = ai.Npc.grabDistance * PluginRuntimeProvider.Context.Config.InternSizeScale;
+                        _itemPoint.SetName(context.TargetItem);
+                        context.PathfindingContext.SetDestination(_itemPoint.Clone(InternManager.Instance.Pools));
+                    }
+                    else if (!ai.AreHandsFree())
                     {
                         // Where to put items ?
                         DepositItemsDesk? desk = InternManager.Instance.GetDepositItemsDesk();
@@ -79,15 +86,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                             context.PathfindingContext.SetDestination(_depositDeskStaticPoint.Clone(InternManager.Instance.Pools));
                         }
                     }
-                    else if (context.TargetItem != null
-                            && ai.AreFreeSlotsAvailable())
-                    {
-                        // Go to object
-                        _itemPoint.Transform = context.TargetItem.transform;
-                        _itemPoint.GrabDistance = ai.Npc.grabDistance * PluginRuntimeProvider.Context.Config.InternSizeScale;
-                        _itemPoint.SetName(context.TargetItem);
-                        context.PathfindingContext.SetDestination(_itemPoint.Clone(InternManager.Instance.Pools));
-                    }
+
                     break;
             }
 

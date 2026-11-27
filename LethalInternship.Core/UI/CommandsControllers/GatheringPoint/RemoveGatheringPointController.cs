@@ -1,5 +1,6 @@
 ﻿using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.Others;
+using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
 using UnityEngine;
@@ -20,16 +21,18 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
     {
         public static System.Action OnSelected = null!;
 
-        public GameObject Go { get; private set; } = null!;
-        public EnumUIGroups GroupUI = EnumUIGroups.GatheringPointGroupButtons;
-        EnumUIGroups IGroupUI.GroupUI => this.GroupUI;
+        // Visibility
+        public bool AlwaysActive => false;
+        public bool RequiresVehicle { get; set; }
+        public bool RequiresGatheringPoint { get; set; }
+        public bool AllowedInRestrictedLocation { get; set; }
+        private readonly CommandUIState _defaultUIState = new CommandUIState() { Interactable = false, Visible = true };
 
         public EnumInputAction TypeInputAction { get; } = EnumInputAction.RemoveGatheringPoint;
         public Image FrameImage = null!;
         public Image IconImage = null!;
 
         private float transparency = 1f;
-        private float transparencyNotInteractable = 0.2f;
         private bool isHovered;
         private bool isPointerOver;
         private bool isSelected;
@@ -39,10 +42,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
         private string tooltipMessageNotInteractable = string.Empty;
         private string tooltipMessage => isNotInteractable ? tooltipMessageNotInteractable : SetTooltipMessage();
 
-        void Awake()
-        {
-            Go = this.gameObject;
-        }
+        void Awake() { }
 
         void OnEnable()
         {
@@ -52,20 +52,24 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
             StopHover();
         }
 
-        public void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!)
+        public CommandUIState GetState(CommandUIMode mode,
+                                       CommandUILayout layout)
         {
-            this.tooltipMessageNotInteractable = tooltipMessageNotInteractable;
-            isNotInteractable = !interactable;
-            if (isNotInteractable)
-            {
-                SetAlpha(IconImage, transparencyNotInteractable);
-                SetAlpha(FrameImage, transparencyNotInteractable);
-            }
-            else
-            {
-                SetAlpha(IconImage, transparency);
-                SetAlpha(FrameImage, transparency);
-            }
+            _defaultUIState.Interactable = !isNotInteractable;
+            _defaultUIState.Visible = this.gameObject != null && this.gameObject.activeSelf;
+            return _defaultUIState;
+        }
+
+        public void ApplyState(CommandUIResult result)
+        {
+            if (this.gameObject != null && this.gameObject.activeSelf != result.Visible)
+                this.gameObject.SetActive(result.Visible);
+
+            this.tooltipMessageNotInteractable = result.Tooltip ?? string.Empty;
+            isNotInteractable = false;
+
+            SetAlpha(IconImage, transparency);
+            SetAlpha(FrameImage, transparency);
             UpdateHighlight(forceUpdate: true);
         }
 

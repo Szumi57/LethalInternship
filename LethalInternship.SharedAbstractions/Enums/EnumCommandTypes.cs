@@ -19,7 +19,7 @@
         UnloadGatheringPoint,
         SellItemsInCruiser,
         SellItemsInShip,
-        SellItemsOnGatheringPoint,
+        //SellItemsOnGatheringPoint,
         SellItemsOnMap,
         SellItemsInHands,
     }
