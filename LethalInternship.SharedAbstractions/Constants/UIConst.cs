@@ -103,6 +103,11 @@ namespace LethalInternship.SharedAbstractions.Constants
             "Drop all items in the cruiser", // DropAllItemsInCruiser,
             "Swap weapon", // SwapWeapon,
             "Use", // ActivateItem,
+            "Sell items in the cruiser", // SellItemsInCruiser,
+            "Sell items in the ship", // SellItemsInShip,
+            "Sell items on the gathering point", // SellItemsOnGatheringPoint,
+            "Sell all items", // SellItemsOnMap,
+            "Sell items in hands", // SellItemsInHands,
         };
 
         public static string[] CATEGORIES_STRING = {

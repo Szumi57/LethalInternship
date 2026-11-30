@@ -20,7 +20,7 @@ namespace LethalInternship.Core.UI.TooltipBar
         private RectTransform content = null!;
 
         private Vector2 offset = new Vector2(4f, 14f);
-        private float showDelay = 0.7f;
+        private float showDelay = 0.3f;
 
         private Coroutine showRoutine = null!;
         private Coroutine holdRoutine = null!;
@@ -108,7 +108,7 @@ namespace LethalInternship.Core.UI.TooltipBar
 
         public void RequestShow(string message, Sprite iconSprite = null!)
         {
-            CancelAll();
+            CancelShow();
             showRoutine = StartCoroutine(ShowAfterDelay(message, iconSprite));
         }
 
@@ -184,6 +184,11 @@ namespace LethalInternship.Core.UI.TooltipBar
             CanvasGroup.alpha = 0f;
             holdFill.fillAmount = 0f;
             holdFill.transform.parent.gameObject.SetActive(false);
+        }
+
+        void CancelShow()
+        {
+            if (showRoutine != null) { StopCoroutine(showRoutine); }
         }
 
         void CancelAll()

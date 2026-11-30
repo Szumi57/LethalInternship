@@ -18,11 +18,18 @@ namespace LethalInternship.Core.UI.CommandsControllers
         IPointerEnterHandler,
         IPointerExitHandler,
         IPointerClickHandler,
+        IPointerDownHandler,
+        IPointerUpHandler,
         ISelectHandler,
         IDeselectHandler,
+        IHoldHandler,
         ISubmitHandler
     {
         public static System.Action<EnumInputAction> OnSelected = null!;
+
+        // Hold ?
+        [SerializeField] private float holdTime = 0.4f;
+        [SerializeField] private bool HoldToAction = false;
 
         // Visibility
         // Set in Unity
@@ -180,11 +187,12 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
             SetAlpha(BgImage, isNotInteractable ? transparencyNotInteractable : transparencyFull);
             StopTypeTextCoroutine();
-            if (TMPDescription != null)
-            {
-                typingCoroutine = StartCoroutine(TypeText());
-                cursorCoroutine = StartCoroutine(CursorBlink());
-            }
+            // Disabled for the time being
+            //if (TMPDescription != null)
+            //{
+            //    typingCoroutine = StartCoroutine(TypeText());
+            //    cursorCoroutine = StartCoroutine(CursorBlink());
+            //}
         }
 
         private void StopHover()
@@ -263,6 +271,59 @@ namespace LethalInternship.Core.UI.CommandsControllers
         public void OnPointerClick(PointerEventData eventData)
         {
             if (isNotInteractable) return;
+            if (HoldToAction) return;
+
+            ActionValidated();
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (isNotInteractable)
+                return;
+            if (!HoldToAction)
+                return;
+
+            OnHoldStart();
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (isNotInteractable)
+                return;
+            if (!HoldToAction)
+                return;
+
+            OnHoldEnd();
+        }
+
+        public void OnHoldStart()
+        {
+            if (isNotInteractable)
+                return;
+
+            if (!HoldToAction)
+            {
+                ActionValidated();
+                return;
+            }
+
+            UIManager.Instance.ToolTipBarUI.StartHold(holdTime, ActionValidated);
+        }
+
+        public void OnHoldEnd()
+        {
+            if (isNotInteractable)
+                return;
+
+            UIManager.Instance.ToolTipBarUI.StopHold();
+        }
+
+        private void ActionValidated()
+        {
+            UIManager.Instance.ToolTipBarUI.Hide();
+
+            if (isNotInteractable) return;
+
             OnSelected?.Invoke(TypeInputAction);
         }
 
@@ -292,6 +353,8 @@ namespace LethalInternship.Core.UI.CommandsControllers
         public void OnSubmit(BaseEventData eventData)
         {
             if (isNotInteractable) return;
+            if (HoldToAction) return;
+
             OnSelected?.Invoke(TypeInputAction);
         }
 

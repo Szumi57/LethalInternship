@@ -1,4 +1,5 @@
 ﻿using LethalInternship.Core.Managers;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -13,6 +14,14 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
         void Awake()
         {
             SuitListPanel = GetComponentInChildren<SuitListPanel>();
+        }
+
+        void OnEnable()
+        {
+            foreach (var textMeshPro in GetComponentsInChildren<TextMeshProUGUI>())
+            {
+                textMeshPro.font = UIManager.Instance.FontToUse;
+            }
         }
 
         public void OnPointerEnter(PointerEventData eventData)
