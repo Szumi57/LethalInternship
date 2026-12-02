@@ -339,11 +339,6 @@ namespace LethalInternship.Core.Managers
             internAI.RagdollInternBody = new RagdollInternBody(ragdollBody);
 
             // Plug ai on intern body
-            //internAI.enabled = false;
-            //internAI.NetworkObject.AutoObjectParentSync = false;
-            //internAI.transform.parent = objectParent.transform;
-            //internAI.NetworkObject.AutoObjectParentSync = true;
-            //internAI.enabled = true;
             internAI.transform.SetParent(objectParent.transform);
 
             objectParent.SetActive(true);

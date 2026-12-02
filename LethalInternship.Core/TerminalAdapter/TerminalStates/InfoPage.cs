@@ -205,6 +205,9 @@ namespace LethalInternship.Core.TerminalAdapter.TerminalStates
                     case EnumStatusIdentity.Spawned:
                         status = "on moon";
                         break;
+                    case EnumStatusIdentity.InShip:
+                        status = "On ship";
+                        break;
                 }
 
                 if (!identity.Alive)

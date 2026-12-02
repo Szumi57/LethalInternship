@@ -151,6 +151,8 @@ namespace LethalInternship.Core.Interns.AI
             isEnemyDead = false;
             enabled = true;
             addPlayerVelocityToDestination = 3f;
+            enemyType.WaterType = EnemyWaterType.Amphibious;
+            this.agent.areaMask = -1;
 
             // Behavior tree
             BTController = new BTController(this);
@@ -513,7 +515,8 @@ namespace LethalInternship.Core.Interns.AI
         private void LateUpdate()
         {
             if (NpcController == null
-                || NpcController.Npc == null)
+                || NpcController.Npc == null
+                || InternIdentity == null)
             {
                 // Intern AI not init
                 return;
@@ -521,6 +524,33 @@ namespace LethalInternship.Core.Interns.AI
 
             // Update voice position
             InternVoice.transform.position = NpcController.Npc.gameplayCamera.transform.position;
+
+            // Not owner
+            if (!IsOwner)
+                return;
+
+            if (!NpcController.Npc.gameObject.activeSelf
+                || !NpcController.Npc.isPlayerControlled
+                || isEnemyDead
+                || NpcController.Npc.isPlayerDead)
+            {
+                // Intern dead
+                return;
+            }
+
+            // No if in special animation
+            if (inSpecialAnimation
+                || (RagdollInternBody != null && RagdollInternBody.IsRagdollBodyHeld()))
+            {
+                return;
+            }
+
+            // No if in special animation if climbing ladder or inSpecialInteractAnimation
+            if (!NpcController.Npc.isClimbingLadder
+                && (NpcController.Npc.inSpecialInteractAnimation || NpcController.Npc.enteringSpecialAnimation))
+            {
+                return;
+            }
 
             // Update movement
             bool moveWithNavigator = false;
@@ -624,7 +654,14 @@ namespace LethalInternship.Core.Interns.AI
             {
                 if (isProgressiveTeleporting)
                 {
-                    UpdateProgressiveTeleport();
+                    if (!StartOfRound.Instance.inShipPhase && (!StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving))
+                    {
+                        FinishProgressiveTeleport();
+                    }
+                    else
+                    {
+                        UpdateProgressiveTeleport();
+                    }
                 }
                 else
                 {
@@ -648,39 +685,49 @@ namespace LethalInternship.Core.Interns.AI
             }
         }
 
+        private readonly float speedMultiplierManualNavigator = 6f;
+        private bool isProgressiveTeleporting;
+        private Vector3 progressiveTeleportStart;
+        private Vector3 progressiveTeleportTarget;
+        private float progressiveTeleportElapsed;
+
+        private const float ProgressiveTeleportDuration = 0.5f;
+
         private void UpdateProgressiveTeleport()
         {
-            float speed = PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator;
+            progressiveTeleportElapsed += Time.deltaTime;
 
-            Vector3 currentPosition = Npc.transform.position;
+            float t = Mathf.Clamp01(progressiveTeleportElapsed / ProgressiveTeleportDuration);
 
-            Vector3 nextPosition = Vector3.MoveTowards(
-                currentPosition,
+            Vector3 nextPosition = Vector3.Lerp(
+                progressiveTeleportStart,
                 progressiveTeleportTarget,
-                speed * Time.deltaTime
-            );
+                t);
 
-            Vector3 movement = nextPosition - currentPosition;
+            Vector3 movement = nextPosition - Npc.transform.position;
 
-            // Déplacement sans collision.
             Npc.transform.position = nextPosition;
+            Npc.ResetFallGravity();
 
             Vector3 direction = movement;
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.001f)
             {
-                Npc.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+                Npc.transform.rotation = Quaternion.LookRotation(
+                    direction,
+                    Vector3.up);
             }
 
-            if ((nextPosition - progressiveTeleportTarget).sqrMagnitude < 0.0001f)
-            {
+            if (t >= 1f)
                 FinishProgressiveTeleport();
-            }
         }
 
         private void StartProgressiveTeleport(Vector3 target)
         {
+            progressiveTeleportStart = Npc.transform.position;
             progressiveTeleportTarget = target;
+            progressiveTeleportElapsed = 0f;
+
             isProgressiveTeleporting = true;
             Npc.thisController.enabled = false;
         }
@@ -692,10 +739,6 @@ namespace LethalInternship.Core.Interns.AI
             Npc.ResetFallGravity();
             isProgressiveTeleporting = false;
         }
-
-        private bool isProgressiveTeleporting;
-        private Vector3 progressiveTeleportTarget;
-        private readonly float speedMultiplierManualNavigator = 6f;
 
         private bool ShouldFreeMovement()
         {

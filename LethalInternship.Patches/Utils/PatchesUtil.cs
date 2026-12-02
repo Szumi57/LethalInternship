@@ -331,17 +331,6 @@ namespace LethalInternship.Patches.Utils
 
         private static bool IsEnemyAIIntern(EnemyAI enemyAI)
         {
-            Debug.Log($"? IsEnemyAIIntern enemyAI {enemyAI.name} {enemyAI is IInternAI}");
-            NetworkObject component = enemyAI.gameObject.GetComponent<NetworkObject>();
-            if (component != null && component.IsSpawned)
-            {
-                //Debug.Log($"? {enemyAI.name}  NetworkObjectId {component.NetworkObjectId} DestroyWithScene {component.DestroyWithScene}");
-            }
-            //NetworkObject no = StartOfRound.Instance.localPlayerController.gameObject.GetComponent<NetworkObject>();
-            //if (no != null && no.IsSpawned)
-            //{
-            //    Debug.Log($"? localPlayerController  NetworkObjectId {no.NetworkObjectId} DestroyWithScene {no.DestroyWithScene}");
-            //}
             return enemyAI is IInternAI;
         }
 

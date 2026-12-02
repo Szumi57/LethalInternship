@@ -6,11 +6,11 @@ namespace LethalInternship.Core.Interns.AI.AStar
     {
         public bool IsWalkable;
         public float MovementCost;
-        public Vector3 WorldPosition;
+        public Vector3 LocalPosition;
 
         public override string ToString()
         {
-            return $"IsWalkable {IsWalkable}, MovementCost {MovementCost}, WorldPosition {WorldPosition}";
+            return $"IsWalkable {IsWalkable}, MovementCost {MovementCost}, LocalPosition {LocalPosition}";
         }
     }
 }

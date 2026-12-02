@@ -1766,6 +1766,7 @@ namespace LethalInternship.Core.Interns
             if (Npc.currentFootstepSurfaceIndex != 1
                 && Npc.currentFootstepSurfaceIndex != 4
                 && Npc.currentFootstepSurfaceIndex != 8
+                && Npc.currentFootstepSurfaceIndex != 7
                 && (!Npc.isInsideFactory || Npc.currentFootstepSurfaceIndex != 5))
             {
                 return false;

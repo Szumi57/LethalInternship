@@ -4,6 +4,7 @@
     {
         Available,
         ToDrop,
-        Spawned
+        Spawned,
+        InShip
     }
 }

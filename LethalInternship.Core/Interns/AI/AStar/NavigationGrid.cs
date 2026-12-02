@@ -90,7 +90,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
                     cell.IsWalkable = false;
                     cell.MovementCost = 1f;
-                    cell.WorldPosition = cellPosition;
+                    cell.LocalPosition = GetCellCenterWorld(x, z);
 
                     Vector3 rayOrigin = cellPosition + Vector3.up * rayStartHeight;
                     int hitCount = Physics.RaycastNonAlloc(
@@ -149,7 +149,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
                     }
 
                     cell.IsWalkable = true;
-                    cell.WorldPosition = bestHit.point + Vector3.up * GroundOffset;
+                    cell.LocalPosition = WorldToLocal(bestHit.point + Vector3.up * GroundOffset);
                     Cells[x, z] = cell;
                 }
             }
@@ -209,7 +209,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
             if (!IsInside(x, z))
                 throw new ArgumentOutOfRangeException($"CellToWorld [{x}, {z}] !IsInside");
 
-            return Cells[x, z].WorldPosition;
+            return LocalToWorld(Cells[x, z].LocalPosition);
         }
 
         public bool TryWorldToCell(

@@ -23,7 +23,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
         private bool hasCalculatedDestination;
         private const float DestinationUpdateThreshold = 1f;
 
-        private const float TeleportCost = 100f;
+        private const float TeleportCost = 5f;
         public bool ShouldTeleport { get; private set; }
         public Vector3 TeleportPosition { get; private set; }
 
