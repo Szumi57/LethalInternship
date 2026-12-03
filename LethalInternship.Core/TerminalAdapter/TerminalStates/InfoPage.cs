@@ -203,10 +203,7 @@ namespace LethalInternship.Core.TerminalAdapter.TerminalStates
                         status = "to drop";
                         break;
                     case EnumStatusIdentity.Spawned:
-                        status = "on moon";
-                        break;
-                    case EnumStatusIdentity.InShip:
-                        status = "On ship";
+                        status = "hired";
                         break;
                 }
 

@@ -149,6 +149,12 @@ namespace LethalInternship.Core.Managers
 
         private void CheckIsAnInternScheduledToLand()
         {
+            if (StartOfRound.Instance == null
+                || StartOfRound.Instance.inShipPhase)
+            {
+                return;
+            }
+
             timerIsAnInternScheduledToLand += Time.deltaTime;
             if (timerIsAnInternScheduledToLand > 1f)
             {

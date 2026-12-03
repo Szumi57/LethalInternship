@@ -293,6 +293,7 @@ namespace LethalInternship
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.RoundManagerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.SoundManagerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.StartOfRoundPatch"));
+            _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.QuickMenuManagerPatch"));
 
             // Npc
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.EnemyAICollisionDetectPatch"));

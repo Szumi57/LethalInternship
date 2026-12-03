@@ -5,6 +5,5 @@
         Available,
         ToDrop,
         Spawned,
-        InShip
     }
 }

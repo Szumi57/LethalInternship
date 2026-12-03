@@ -30,6 +30,10 @@ namespace LethalInternship.Core.Managers
 
         public RagdollGrabbableObject[] RagdollInternBodies = null!;
 
+        private Coroutine checkResurrectedInternsCoroutine = null!;
+        private Coroutine spawnInternsInShipCoroutine = null!;
+        private Coroutine lateSpawnInternsCoroutine = null!;
+
         #region Spawn Intern
 
         /// <summary>
@@ -79,11 +83,22 @@ namespace LethalInternship.Core.Managers
                 return;
             }
 
-            int bodyID = GetNextAvailablePlayerObject();
-            if (bodyID < 0)
+            int bodyID;
+            IInternIdentity internIdentity = IdentityManager.Instance.InternIdentities[identityID];
+            if (internIdentity.InternAI == null)
             {
-                PluginLoggerHook.LogInfo?.Invoke($"No more intern can be spawned at the same time, see MaxInternsAvailable value : {PluginRuntimeProvider.Context.Config.MaxInternsAvailable}");
-                return;
+                bodyID = GetNextAvailablePlayerObject();
+                if (bodyID < 0)
+                {
+                    PluginLoggerHook.LogInfo?.Invoke($"No more intern can be spawned at the same time, see MaxInternsAvailable value : {PluginRuntimeProvider.Context.Config.MaxInternsAvailable}");
+                    return;
+                }
+            }
+            else
+            {
+                // Already spawned
+                bodyID = (int)internIdentity.InternAI.Npc.playerClientId;
+                spawnInternsParamsNetworkSerializable.SpawnPosition = internIdentity.InternAI.Npc.transform.position;
             }
             int internAIID = bodyID - IndexBeginOfInterns;
 
@@ -245,6 +260,13 @@ namespace LethalInternship.Core.Managers
                 return;
             }
 
+            IInternIdentity internIdentity = IdentityManager.Instance.InternIdentities[spawnParamsNetworkSerializable.InternIdentityID];
+            if (internIdentity.InternAI != null)
+            {
+                PluginLoggerHook.LogDebug?.Invoke($"Client #{NetworkManager.LocalClientId} SpawnInternClientRpc: Identity {internIdentity.Name} already spawned !");
+                return;
+            }
+
             // Get internAI from server
             networkObjectReferenceInternAI.TryGet(out NetworkObject networkObjectInternAI);
             InternAI internAI = networkObjectInternAI.gameObject.GetComponent<InternAI>();
@@ -260,7 +282,9 @@ namespace LethalInternship.Core.Managers
                 IdentityManager.Instance.ExpandWithNewDefaultIdentities(numberToAdd: 1);
             }
 
-            InitInternSpawning(internAI, ragdollBody,
+            InitInternSpawning(internAI,
+                               internIdentity,
+                               ragdollBody,
                                spawnParamsNetworkSerializable);
         }
 
@@ -273,11 +297,12 @@ namespace LethalInternship.Core.Managers
         /// <param name="spawnPosition">Where the interns will spawn</param>
         /// <param name="yRot">Rotation of the interns when spawning</param>
         /// <param name="isOutside">Spawning outside or inside the facility (used for initializing AI Nodes)</param>
-        private void InitInternSpawning(InternAI internAI, RagdollGrabbableObject ragdollBody,
+        private void InitInternSpawning(InternAI internAI,
+                                        IInternIdentity internIdentity,
+                                        RagdollGrabbableObject ragdollBody,
                                         SpawnInternsParamsNetworkSerializable spawnParamsNetworkSerializable)
         {
             StartOfRound instanceSOR = StartOfRound.Instance;
-            IInternIdentity internIdentity = IdentityManager.Instance.InternIdentities[spawnParamsNetworkSerializable.InternIdentityID];
 
             GameObject objectParent = instanceSOR.allPlayerObjects[spawnParamsNetworkSerializable.IndexNextPlayerObject];
             objectParent.transform.position = spawnParamsNetworkSerializable.SpawnPosition;
@@ -339,7 +364,8 @@ namespace LethalInternship.Core.Managers
             internAI.RagdollInternBody = new RagdollInternBody(ragdollBody);
 
             // Plug ai on intern body
-            internAI.transform.SetParent(objectParent.transform);
+            if (this.IsServer)
+                internAI.transform.SetParent(objectParent.transform);
 
             objectParent.SetActive(true);
 
@@ -477,6 +503,119 @@ namespace LethalInternship.Core.Managers
         }
 
         #endregion
+
+        private IEnumerator CheckForResurrectedInterns()
+        {
+            yield return null;
+
+            while (this.IsServer
+                && StartOfRound.Instance != null)
+            {
+                yield return null;
+                for (int i = IndexBeginOfInterns; i < StartOfRound.Instance.allPlayerScripts.Length; i++)
+                {
+                    PlayerControllerB body = StartOfRound.Instance.allPlayerScripts[i];
+                    if (body.isPlayerDead
+                        || !body.isPlayerControlled)
+                    {
+                        continue;
+                    }
+
+                    IInternIdentity? identity = GetIdentityAssociatedWithBody(body);
+                    if (identity == null
+                        || identity.Alive)
+                    {
+                        continue;
+                    }
+
+                    // Avoiding multiple calls while serverRpc try to do its thing
+                    RemoveAssociatedIdentityFrom(body);
+
+                    // Spawn and reinit this body with this identity
+                    Vector3 spawnPosition = body.transform.position;
+                    SpawnThisIdentityThisBodyServerRpc(identity.IdIdentity,
+                                                       (int)body.playerClientId,
+                                                       new SpawnInternsParamsNetworkSerializable()
+                                                       {
+                                                           ShouldDestroyDeadBody = true,
+                                                           enumSpawnAnimation = (int)EnumSpawnAnimation.OnlyPlayerSpawnAnimation,
+                                                           SpawnPosition = spawnPosition,
+                                                           YRot = body.transform.rotation.y,
+                                                           IsOutside = spawnPosition.y >= -80f,
+                                                       });
+                }
+            }
+        }
+
+        private IEnumerator SpawnInternsInShip()
+        {
+            yield return new WaitForSeconds(2f);
+
+            while (this.IsServer
+                && StartOfRound.Instance != null)
+            {
+                yield return null;
+                if (!StartOfRound.Instance.inShipPhase)
+                {
+                    continue;
+                }
+
+                foreach (var identity in IdentityManager.Instance.GetIdentitiesSpawned())
+                {
+                    if (identity.InternAI != null)
+                    {
+                        continue;
+                    }
+                    // Spawn and reinit this body with this identity
+                    SpawnThisIdentityServerRpc(identity.IdIdentity,
+                                               new SpawnInternsParamsNetworkSerializable()
+                                               {
+                                                   ShouldDestroyDeadBody = true,
+                                                   enumSpawnAnimation = (int)EnumSpawnAnimation.OnlyPlayerSpawnAnimation,
+                                                   SpawnPosition = GetRandomShipSpawnPosition(),
+                                                   YRot = 0f,
+                                                   IsOutside = true,
+                                               });
+                    yield return new WaitForSeconds(0.3f);
+                    break;
+                }
+            }
+        }
+
+        private IEnumerator LateSpawnInterns()
+        {
+            if (this.IsServer
+                || StartOfRound.Instance == null)
+            {
+                yield break;
+            }
+            yield return new WaitForSeconds(2f);
+
+            List<IInternIdentity> identitiesToLateSpawn = new List<IInternIdentity>();
+            foreach (var identity in IdentityManager.Instance.GetIdentitiesSpawned())
+            {
+                if (identity.InternAI != null)
+                {
+                    continue;
+                }
+                identitiesToLateSpawn.Add(identity);
+            }
+
+            foreach (IInternIdentity identity in identitiesToLateSpawn)
+            {
+                // Spawn and reinit this body with this identity
+                SpawnThisIdentityServerRpc(identity.IdIdentity,
+                                           new SpawnInternsParamsNetworkSerializable()
+                                           {
+                                               ShouldDestroyDeadBody = true,
+                                               enumSpawnAnimation = (int)EnumSpawnAnimation.OnlyPlayerSpawnAnimation,
+                                               SpawnPosition = GetRandomShipSpawnPosition(),
+                                               YRot = 0f,
+                                               IsOutside = true,
+                                           });
+                yield return new WaitForSeconds(0.3f);
+            }
+        }
 
         public IInternIdentity? GetIdentityAssociatedWithBody(PlayerControllerB body)
         {

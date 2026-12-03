@@ -1600,9 +1600,6 @@ namespace LethalInternship.Core.Interns
             // Health regen
             InternAIController.HealthRegen();
 
-            if (!InternAIController.IsClientOwnerOfIntern())
-                return;
-
             // Physics regions
             int priority = 0;
             Transform? transform = null;
@@ -1656,6 +1653,9 @@ namespace LethalInternship.Core.Interns
                     //}
                 }
             }
+
+            if (!InternAIController.IsClientOwnerOfIntern())
+                return;
 
             //
             InternRotationAndLookUpdate();

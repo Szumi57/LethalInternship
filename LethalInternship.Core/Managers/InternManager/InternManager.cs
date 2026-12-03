@@ -1,7 +1,6 @@
 ﻿using GameNetcodeStuff;
 using LethalInternship.SharedAbstractions.CommandsSystem;
 using LethalInternship.SharedAbstractions.Constants;
-using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Events;
 using LethalInternship.SharedAbstractions.Hooks.ModelReplacementAPIHooks;
 using LethalInternship.SharedAbstractions.Hooks.MoreCompanyHooks;
@@ -9,7 +8,6 @@ using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
 using LethalInternship.SharedAbstractions.ManagerProviders;
 using LethalInternship.SharedAbstractions.Managers;
-using LethalInternship.SharedAbstractions.NetworkSerializers;
 using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
 using System;
 using System.Collections.Generic;
@@ -80,6 +78,9 @@ namespace LethalInternship.Core.Managers
             if (!this.IsServer && !this.IsHost)
             {
                 SyncLoadedJsonIdentitiesServerRpc(this.NetworkManager.LocalClientId);
+
+                if (lateSpawnInternsCoroutine != null) StopCoroutine(lateSpawnInternsCoroutine);
+                lateSpawnInternsCoroutine = StartCoroutine(LateSpawnInterns());
             }
         }
 
@@ -116,11 +117,6 @@ namespace LethalInternship.Core.Managers
             CheckIsAnInternScheduledToLand();
 
             ProcessCalculatePathQueue();
-
-            if (this.IsServer)
-            {
-                CheckForResurrectedInterns();
-            }
 
             // -----
             // DEBUG
@@ -171,6 +167,16 @@ namespace LethalInternship.Core.Managers
                 {
                     player.gameObject.AddComponent<IgnoreRaycast>();
                 }
+            }
+
+            // Coroutines
+            if (this.IsServer)
+            {
+                if (checkResurrectedInternsCoroutine != null) StopCoroutine(checkResurrectedInternsCoroutine);
+                checkResurrectedInternsCoroutine = StartCoroutine(CheckForResurrectedInterns());
+
+                if (spawnInternsInShipCoroutine != null) StopCoroutine(spawnInternsInShipCoroutine);
+                spawnInternsInShipCoroutine = StartCoroutine(SpawnInternsInShip());
             }
 
             // Managers
@@ -238,47 +244,6 @@ namespace LethalInternship.Core.Managers
             Object.Destroy(InputManager.Instance);
             Object.Destroy(TargetingManager.Instance);
             Object.Destroy(UIManager.Instance);
-        }
-
-        private void CheckForResurrectedInterns()
-        {
-            if (StartOfRound.Instance == null)
-            {
-                return;
-            }
-
-            for (int i = IndexBeginOfInterns; i < StartOfRound.Instance.allPlayerScripts.Length; i++)
-            {
-                PlayerControllerB body = StartOfRound.Instance.allPlayerScripts[i];
-                if (body.isPlayerDead
-                    || !body.isPlayerControlled)
-                {
-                    continue;
-                }
-
-                IInternIdentity? identity = GetIdentityAssociatedWithBody(body);
-                if (identity == null
-                    || identity.Alive)
-                {
-                    continue;
-                }
-
-                // Avoiding multiple calls while serverRpc try to do its thing
-                RemoveAssociatedIdentityFrom(body);
-
-                // Spawn and reinit this body with this identity
-                Vector3 spawnPosition = body.transform.position;
-                SpawnThisIdentityThisBodyServerRpc(identity.IdIdentity,
-                                                   (int)body.playerClientId,
-                                                   new SpawnInternsParamsNetworkSerializable()
-                                                   {
-                                                       ShouldDestroyDeadBody = true,
-                                                       enumSpawnAnimation = (int)EnumSpawnAnimation.OnlyPlayerSpawnAnimation,
-                                                       SpawnPosition = spawnPosition,
-                                                       YRot = body.transform.rotation.y,
-                                                       IsOutside = spawnPosition.y >= -80f,
-                                                   });
-            }
         }
     }
 }

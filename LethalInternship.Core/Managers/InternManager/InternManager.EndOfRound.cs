@@ -1,6 +1,4 @@
 ﻿using LethalInternship.Core.Interns.AI;
-using LethalInternship.SharedAbstractions.Enums;
-using LethalInternship.SharedAbstractions.Interns;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -55,9 +53,6 @@ namespace LethalInternship.Core.Managers
                     internAI.SyncKillIntern(Vector3.zero);
                     continue;
                 }
-
-                IInternIdentity? internIdentity = GetIdentityAssociatedWithBody(internAI.Npc);
-                if (internIdentity != null) internIdentity.Status = EnumStatusIdentity.InShip;
 
                 // Teleport intern
                 internAI.TeleportIntern(this.GetRandomShipSpawnPosition());
