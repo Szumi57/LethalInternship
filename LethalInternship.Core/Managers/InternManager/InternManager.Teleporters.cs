@@ -77,14 +77,5 @@ namespace LethalInternship.Core.Managers
         }
 
         #endregion
-
-        public Vector3 GetShipSpawnPosition(int index)
-        {
-            Transform[] spawnPositions = StartOfRound.Instance.playerSpawnPositions;
-
-            index = ((index % 16) + 16) % 16;
-
-            return spawnPositions[index].position;
-        }
     }
 }

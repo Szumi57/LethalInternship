@@ -645,5 +645,71 @@ namespace LethalInternship.Core.Managers
         {
             return StartOfRound.Instance.currentLevel.levelID == Const.COMPANY_BUILDING_MOON_ID;
         }
+
+        #region Ship
+
+        private const float ShipLandingDuration = 13f;
+        private const float ShipLeavingDuration = 3f;
+
+        private float landingTimer;
+        private float leavingTimer;
+
+        private bool wasInShipPhase;
+        private bool wasShipLeaving;
+
+        private bool isShipReachable;
+
+        private void UpdateShipReachability()
+        {
+            StartOfRound sor = StartOfRound.Instance;
+
+            // landing detection
+            if (wasInShipPhase && !sor.inShipPhase)
+            {
+                landingTimer = Time.time + ShipLandingDuration;
+            }
+
+            // Taking off detection
+            if (!wasShipLeaving && sor.shipIsLeaving)
+            {
+                leavingTimer = Time.time + ShipLeavingDuration;
+            }
+
+            wasInShipPhase = sor.inShipPhase;
+            wasShipLeaving = sor.shipIsLeaving;
+
+            // Taking off priority
+            if (sor.shipIsLeaving)
+            {
+                isShipReachable = Time.time < leavingTimer;
+                Debug.Log($"shipIsLeaving (isShipReachable {isShipReachable}) : {Time.time - (leavingTimer - ShipLeavingDuration)} <? {ShipLeavingDuration}");
+                return;
+            }
+
+            // In space
+            if (sor.inShipPhase)
+            {
+                isShipReachable = false;
+                return;
+            }
+
+            // Landing
+            if (!sor.shipHasLanded)
+            {
+                isShipReachable = Time.time >= landingTimer;
+                Debug.Log($"shipIs landing (isShipReachable {isShipReachable}) : {Time.time - (landingTimer - ShipLandingDuration)} >=? {ShipLandingDuration}");
+                return;
+            }
+
+            // Landed
+            isShipReachable = true;
+        }
+
+        public bool IsShipReachable()
+        {
+            return isShipReachable;
+        }
+
+        #endregion
     }
 }

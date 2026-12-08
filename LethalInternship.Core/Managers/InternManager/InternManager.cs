@@ -118,6 +118,8 @@ namespace LethalInternship.Core.Managers
 
             ProcessCalculatePathQueue();
 
+            UpdateShipReachability();
+
             // -----
             // DEBUG
             // -----
@@ -178,6 +180,11 @@ namespace LethalInternship.Core.Managers
                 if (spawnInternsInShipCoroutine != null) StopCoroutine(spawnInternsInShipCoroutine);
                 spawnInternsInShipCoroutine = StartCoroutine(SpawnInternsInShip());
             }
+
+            // Ship stuff
+            wasInShipPhase = false;
+            wasShipLeaving = false;
+            isShipReachable = false;
 
             // Managers
             UIManager.Instance.InitUI(HUDManager.Instance.HUDContainer.transform.parent);

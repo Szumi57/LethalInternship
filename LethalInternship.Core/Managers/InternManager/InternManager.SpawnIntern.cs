@@ -622,6 +622,13 @@ namespace LethalInternship.Core.Managers
             }
         }
 
+        public Vector3 GetShipSpawnPosition(int index)
+        {
+            Transform[] spawnPositions = StartOfRound.Instance.playerSpawnPositions;
+            index = (index % 16 + 16) % 16;
+            return spawnPositions[index].position;
+        }
+
         public IInternIdentity? GetIdentityAssociatedWithBody(PlayerControllerB body)
         {
             if (_associatedBodies.TryGetValue(body, out var associatedBody))

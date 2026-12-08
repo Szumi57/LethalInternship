@@ -396,6 +396,9 @@ namespace LethalInternship.Core.Interns.AI
                 return;
             }
 
+            // 
+            CheckTempCommandFeedbackTimer();
+
             // No AI when falling
             if (StateControllerMovement == EnumStateControllerMovement.Free)
             {
@@ -416,9 +419,6 @@ namespace LethalInternship.Core.Interns.AI
                 // still ai
             }
 
-            // 
-            CheckTempCommandFeedbackTimer();
-
             // Ai interval time
             if (ShouldDoAIInterval())
             {
@@ -429,7 +429,7 @@ namespace LethalInternship.Core.Interns.AI
         private bool IsAgentPossible()
         {
             if (Npc.isInElevator
-                && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving))
+                && !InternManager.Instance.IsShipReachable())
             {
                 return false;
             }
@@ -629,7 +629,7 @@ namespace LethalInternship.Core.Interns.AI
                 }
             }
             else if (Npc.isInElevator
-                    && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving)
+                    && !InternManager.Instance.IsShipReachable()
                     && (NpcController.HasToMove || isProgressiveTeleporting))
             {
                 NavigationGrid shipGrid = InternManager.Instance.RequestShipGrid(shipTransform: Npc.transform.parent,

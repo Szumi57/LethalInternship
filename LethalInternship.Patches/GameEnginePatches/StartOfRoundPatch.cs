@@ -456,6 +456,24 @@ namespace LethalInternship.Patches.GameEnginePatches
             }
         }
 
+        [HarmonyPatch("ShipLeave")]
+        [HarmonyPostfix]
+        static void ShipLeave_PostFix(StartOfRound __instance)
+        {
+            if (__instance.IsServer)
+            {
+                InternManagerProvider.Instance.GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.GoToShip);
+            }
+        }
+
+        [HarmonyPatch("FirePlayersAfterDeadlineClientRpc")]
+        [HarmonyPostfix]
+        static void FirePlayersAfterDeadlineClientRpc_PostFix()
+        {
+            // Reset after fired
+            InternManagerProvider.Instance.ResetIdentities();
+        }
+
         [HarmonyPatch("OnDestroy")]
         [HarmonyPostfix]
         static void OnDestroy_Postfix()
@@ -509,12 +527,6 @@ namespace LethalInternship.Patches.GameEnginePatches
             TerminalManagerProvider.ForceClear();
         }
 
-        [HarmonyPatch("FirePlayersAfterDeadlineClientRpc")]
-        [HarmonyPostfix]
-        static void FirePlayersAfterDeadlineClientRpc_PostFix()
-        {
-            // Reset after fired
-            InternManagerProvider.Instance.ResetIdentities();
-        }
+
     }
 }
