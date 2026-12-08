@@ -560,24 +560,30 @@ namespace LethalInternship.Core.Managers
                     continue;
                 }
 
+                List<IInternIdentity> identitiesToSpawn = new List<IInternIdentity>();
                 foreach (var identity in IdentityManager.Instance.GetIdentitiesSpawned())
                 {
                     if (identity.InternAI != null)
                     {
                         continue;
                     }
+                    identitiesToSpawn.Add(identity);
+                }
+
+                int index = 0;
+                foreach (var identity in identitiesToSpawn)
+                {
                     // Spawn and reinit this body with this identity
                     SpawnThisIdentityServerRpc(identity.IdIdentity,
                                                new SpawnInternsParamsNetworkSerializable()
                                                {
                                                    ShouldDestroyDeadBody = true,
                                                    enumSpawnAnimation = (int)EnumSpawnAnimation.OnlyPlayerSpawnAnimation,
-                                                   SpawnPosition = GetRandomShipSpawnPosition(),
+                                                   SpawnPosition = GetShipSpawnPosition(index++),
                                                    YRot = 0f,
                                                    IsOutside = true,
                                                });
                     yield return new WaitForSeconds(0.3f);
-                    break;
                 }
             }
         }
@@ -609,7 +615,6 @@ namespace LethalInternship.Core.Managers
                                            {
                                                ShouldDestroyDeadBody = true,
                                                enumSpawnAnimation = (int)EnumSpawnAnimation.OnlyPlayerSpawnAnimation,
-                                               SpawnPosition = GetRandomShipSpawnPosition(),
                                                YRot = 0f,
                                                IsOutside = true,
                                            });

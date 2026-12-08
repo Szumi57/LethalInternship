@@ -78,24 +78,13 @@ namespace LethalInternship.Core.Managers
 
         #endregion
 
-        public Vector3 GetRandomShipSpawnPosition()
+        public Vector3 GetShipSpawnPosition(int index)
         {
-            StartOfRound sor = StartOfRound.Instance;
+            Transform[] spawnPositions = StartOfRound.Instance.playerSpawnPositions;
 
-            Random random = new Random(65);
-            float y = sor.playerSpawnPositions[0].position.y;
-            for (int j = 0; j < 15; j++)
-            {
-                Vector3 vector = new Vector3((float)random.Next((int)sor.shipInnerRoomBounds.bounds.min.x, (int)sor.shipInnerRoomBounds.bounds.max.x),
-                                             y,
-                                             (float)random.Next((int)sor.shipInnerRoomBounds.bounds.min.z, (int)sor.shipInnerRoomBounds.bounds.max.z));
-                vector = sor.shipInnerRoomBounds.transform.InverseTransformPoint(vector);
-                if (!Physics.CheckSphere(vector, 0.12f, 67108864, QueryTriggerInteraction.Ignore))
-                {
-                    return sor.playerSpawnPositions[j].position;
-                }
-            }
-            return sor.playerSpawnPositions[0].position + Vector3.up * 0.5f;
+            index = ((index % 16) + 16) % 16;
+
+            return spawnPositions[index].position;
         }
     }
 }

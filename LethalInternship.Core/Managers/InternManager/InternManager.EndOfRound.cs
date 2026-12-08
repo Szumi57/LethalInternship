@@ -31,6 +31,9 @@ namespace LethalInternship.Core.Managers
         private void SyncEndOfRoundInternsFromServerToClientRpc()
         {
             EndOfRoundForInterns();
+
+            // Remove gathering point
+            SetGatheringPoint(point: null);
         }
 
         private void EndOfRoundForInterns()
@@ -38,6 +41,7 @@ namespace LethalInternship.Core.Managers
             DictEnemyAINoiseListeners.Clear();
             ListEnemyAINonNoiseListeners.Clear();
 
+            int index = 0;
             foreach (InternAI internAI in AllInternAIs)
             {
                 if (internAI == null
@@ -54,8 +58,11 @@ namespace LethalInternship.Core.Managers
                     continue;
                 }
 
-                // Teleport intern
-                internAI.TeleportIntern(this.GetRandomShipSpawnPosition());
+                if (!internAI.Npc.isInHangarShipRoom)
+                {
+                    // Teleport intern
+                    internAI.TeleportIntern(this.GetShipSpawnPosition(index++));
+                }
             }
         }
 
