@@ -423,6 +423,22 @@ namespace LethalInternship.Core.Interns.AI.AStar
             return new Vector2Int(index / gridHeight, index % gridHeight);
         }
 
+        public bool IsInsideGrid(Vector3 position)
+        {
+            return grid.TryWorldToCell(position, out _);
+        }
+
+        public bool TryGetClosestWalkableCell(Vector3 worldPosition,
+                                              out Vector2Int closestCell)
+        {
+            return grid.TryGetClosestWalkableCell(worldPosition, out closestCell);
+        }
+
+        public Vector3 CellToWorld(Vector2Int cell)
+        {
+            return grid.CellToWorld(cell);
+        }
+
         private class MinHeap
         {
             private struct Entry

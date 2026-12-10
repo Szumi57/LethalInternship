@@ -652,41 +652,58 @@ namespace LethalInternship.Core.Interns.AI
 
             if (moveWithNavigator)
             {
-                if (isProgressiveTeleporting)
-                {
-                    if (!StartOfRound.Instance.inShipPhase && (!StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving))
-                    {
-                        FinishProgressiveTeleport();
-                    }
-                    else
-                    {
-                        UpdateProgressiveTeleport();
-                    }
-                }
-                else
-                {
-                    internNavigator.SetDestination(base.destination, Npc.transform.position);
-                    var direction = internNavigator.GetUpdatedDirection(Npc.transform.position, Npc.transform.up);
-
-                    if (internNavigator.ShouldTeleport)
-                    {
-                        StartProgressiveTeleport(internNavigator.TeleportPosition);
-                    }
-                    else if (direction.HasValue)
-                    {
-                        //Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator * Time.deltaTime);
-                        Vector3 movement = direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator;
-                        movement += npcController.NearEntitiesPushVector;
-                        Npc.thisController.Move(movement * Time.deltaTime);
-                        if (direction.Value.sqrMagnitude > 0.001f)
-                        {
-                            Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
-                        }
-                    }
-                }
+                MoveWithNavigator();
             }
 
             npcController.NearEntitiesPushVector = Vector3.zero;
+        }
+
+        private void MoveWithNavigator()
+        {
+            if (isProgressiveTeleporting)
+            {
+                if (!StartOfRound.Instance.inShipPhase &&
+                    (!StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving))
+                {
+                    FinishProgressiveTeleport();
+                    return;
+                }
+
+                UpdateProgressiveTeleport();
+                return;
+            }
+
+            if (!internNavigator.IsInsideGrid(Npc.transform.position))
+            {
+                if (internNavigator.TryGetClosestWalkableCell(Npc.transform.position, out Vector2Int closestCell))
+                {
+                    Vector3 target = internNavigator.CellToWorld(closestCell) + Npc.transform.up * 0.05f;
+                    StartProgressiveTeleport(target);
+                }
+                return;
+            }
+
+            internNavigator.SetDestination(base.destination, Npc.transform.position);
+
+            Vector3? direction = internNavigator.GetUpdatedDirection(Npc.transform.position, Npc.transform.up);
+
+            if (internNavigator.ShouldTeleport)
+            {
+                StartProgressiveTeleport(internNavigator.TeleportPosition);
+                return;
+            }
+
+            if (!direction.HasValue)
+                return;
+
+            Vector3 movement = direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator;
+            movement += npcController.NearEntitiesPushVector;
+            Npc.thisController.Move(movement * Time.deltaTime);
+
+            if (direction.Value.sqrMagnitude > 0.001f)
+            {
+                Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
+            }
         }
 
         private readonly float speedMultiplierManualNavigator = 6f;
