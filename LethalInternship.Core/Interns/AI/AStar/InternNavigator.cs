@@ -13,7 +13,7 @@ namespace LethalInternship.Core.Interns.AI.AStar
 
         private int currentPathIndex;
 
-        private const float WaypointTolerance = 0.25f;
+        private const float WaypointTolerance = 2f;
         private const float DiagonalCost = 1.41421356f;
 
         public bool HasPath => currentPathIndex < currentPath.Count;
