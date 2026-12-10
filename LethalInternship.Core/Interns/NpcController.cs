@@ -762,7 +762,6 @@ namespace LethalInternship.Core.Interns
             }
 
             PlayerSlidingTimer = 0f;
-            NearEntitiesPushVector = Vector3.zero;
 
             // Move
             moveVector = vector2;

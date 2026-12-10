@@ -674,8 +674,10 @@ namespace LethalInternship.Core.Interns.AI
                     }
                     else if (direction.HasValue)
                     {
-                        Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator * Time.deltaTime);
-
+                        //Npc.thisController.Move(direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator * Time.deltaTime);
+                        Vector3 movement = direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator;
+                        movement += npcController.NearEntitiesPushVector;
+                        Npc.thisController.Move(movement * Time.deltaTime);
                         if (direction.Value.sqrMagnitude > 0.001f)
                         {
                             Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
@@ -683,6 +685,8 @@ namespace LethalInternship.Core.Interns.AI
                     }
                 }
             }
+
+            npcController.NearEntitiesPushVector = Vector3.zero;
         }
 
         private readonly float speedMultiplierManualNavigator = 6f;
@@ -801,7 +805,7 @@ namespace LethalInternship.Core.Interns.AI
             }
         }
 
-        public override void OnCollideWithPlayer(Collider other)
+        public override void OnCollideWithPlayer(Collider other) // and interns
         {
             if (NpcController == null
                 || NpcController.Npc == null
@@ -811,10 +815,11 @@ namespace LethalInternship.Core.Interns.AI
             if (other.CompareTag("Player"))
             {
                 PlayerControllerB componentPlayer = other.GetComponent<PlayerControllerB>();
-                if (componentPlayer != null
-                    && !InternManager.Instance.IsPlayerIntern(componentPlayer))
+                if (componentPlayer != null)
                 {
-                    NpcController.NearEntitiesPushVector += Vector3.Normalize((NpcController.Npc.transform.position - other.transform.position) * 100f) * 1.2f;
+                    Vector3 push = (NpcController.Npc.transform.position - other.transform.position) * 100f;
+                    push.y = 0f;
+                    NpcController.NearEntitiesPushVector += push.normalized * 1.2f;
                 }
             }
         }
