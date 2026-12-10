@@ -682,7 +682,6 @@ namespace LethalInternship.Core.Managers
             if (sor.shipIsLeaving)
             {
                 isShipReachable = Time.time < leavingTimer;
-                Debug.Log($"shipIsLeaving (isShipReachable {isShipReachable}) : {Time.time - (leavingTimer - ShipLeavingDuration)} <? {ShipLeavingDuration}");
                 return;
             }
 
@@ -697,7 +696,6 @@ namespace LethalInternship.Core.Managers
             if (!sor.shipHasLanded)
             {
                 isShipReachable = Time.time >= landingTimer;
-                Debug.Log($"shipIs landing (isShipReachable {isShipReachable}) : {Time.time - (landingTimer - ShipLandingDuration)} >=? {ShipLandingDuration}");
                 return;
             }
 

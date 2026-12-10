@@ -696,8 +696,11 @@ namespace LethalInternship.Core.Interns.AI
             if (!direction.HasValue)
                 return;
 
+            // Move
+            UpdateRandomMovementOffset();
             Vector3 movement = direction.Value * PluginRuntimeProvider.Context.Config.InternSpeed * speedMultiplierManualNavigator;
             movement += npcController.NearEntitiesPushVector;
+            movement += randomMovementOffset;
             Npc.thisController.Move(movement * Time.deltaTime);
 
             if (direction.Value.sqrMagnitude > 0.001f)
@@ -759,6 +762,26 @@ namespace LethalInternship.Core.Interns.AI
             Npc.thisController.enabled = true;
             Npc.ResetFallGravity();
             isProgressiveTeleporting = false;
+        }
+
+        private Vector3 randomMovementOffset;
+        private float randomMovementTimer;
+        private const float RandomMovementInterval = 1f;
+
+        private void UpdateRandomMovementOffset()
+        {
+            randomMovementTimer += Time.deltaTime;
+
+            if (randomMovementTimer < RandomMovementInterval)
+                return;
+
+            randomMovementTimer = 0f;
+
+            randomMovementOffset = new Vector3(
+                UnityEngine.Random.Range(-0.15f, 0.15f),
+                0f,
+                UnityEngine.Random.Range(-0.15f, 0.15f)
+            );
         }
 
         private bool ShouldFreeMovement()
