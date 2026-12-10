@@ -123,6 +123,9 @@ namespace LethalInternship.Core.Interns
         private bool isFallingNoJump;
         private int previousFootstepClip;
 
+        private Vector3 lastPosition;
+        public float Speed { get; private set; }
+
         private Dictionary<string, bool> dictAnimationBoolPerItem = new Dictionary<string, bool>();
 
         private float upperBodyAnimationsWeight;
@@ -953,6 +956,8 @@ namespace LethalInternship.Core.Interns
             //{
             //    PluginLoggerHook.LogDebug?.Invoke($"layer {i}, {Npc.playerBodyAnimator.GetCurrentAnimatorStateInfo(i).fullPathHash}");
             //}
+            bool isSpeedSprinting = Speed > 3f;
+            bool isSpeedWalking = Speed > 0.5f;
 
             updatePlayerAnimationsInterval += Time.deltaTime;
             if (Npc.inSpecialInteractAnimation || updatePlayerAnimationsInterval > 0.14f)
@@ -963,7 +968,7 @@ namespace LethalInternship.Core.Interns
                 // Layer 0
                 if (Npc.isCrouching)
                 {
-                    if (IsWalking)
+                    if (isSpeedWalking)
                     {
                         animationHashLayers[0] = Const.CROUCHING_WALKING_STATE_HASH;
                     }
@@ -972,11 +977,11 @@ namespace LethalInternship.Core.Interns
                         animationHashLayers[0] = Const.CROUCHING_IDLE_STATE_HASH;
                     }
                 }
-                else if (Npc.isSprinting)
+                else if (isSpeedSprinting) // Sprint
                 {
                     animationHashLayers[0] = Const.SPRINTING_STATE_HASH;
                 }
-                else if (IsWalking)
+                else if (isSpeedWalking)
                 {
                     animationHashLayers[0] = Const.WALKING_STATE_HASH;
                 }
@@ -1005,13 +1010,14 @@ namespace LethalInternship.Core.Interns
 
             if (ShouldAnimate())
             {
-                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_WALKING) != IsWalking)
+                // Need for the 2 to be true in order to sprint
+                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_WALKING) != isSpeedWalking)
                 {
-                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_WALKING, IsWalking);
+                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_WALKING, isSpeedWalking);
                 }
-                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING) != Npc.isSprinting)
+                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING) != isSpeedSprinting)
                 {
-                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING, Npc.isSprinting);
+                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING, isSpeedSprinting);
                 }
             }
             else
@@ -1290,6 +1296,24 @@ namespace LethalInternship.Core.Interns
                 exhaustionEffectLerp = 0f;
             }
             Npc.playerBodyAnimator.SetFloat(Const.PLAYER_ANIMATION_FLOAT_TIREDAMOUNT, exhaustionEffectLerp);
+        }
+
+        private float speedSmoothVelocity;
+        private void UpdateSpeed()
+        {
+            Vector3 currentPosition = Npc.transform.position;
+            Vector3 velocity = (currentPosition - lastPosition) / Time.deltaTime;
+
+            Vector3 horizontalVelocity = Vector3.ProjectOnPlane(velocity, Vector3.up);
+            float targetSpeed = horizontalVelocity.magnitude;
+
+            Speed = Mathf.SmoothDamp(
+                Speed,
+                targetSpeed,
+                ref speedSmoothVelocity,
+                0.15f);
+
+            lastPosition = currentPosition;
         }
 
         #endregion
@@ -1733,6 +1757,8 @@ namespace LethalInternship.Core.Interns
             //    Npc.localArmsTransform.position = Npc.cameraContainerTransform.transform.position + Npc.gameplayCamera.transform.up * -0.5f;
             //    Npc.playerModelArmsMetarig.rotation = Npc.localArmsRotationTarget.rotation;
             //}
+
+            UpdateSpeed();
         }
 
         public bool CheckConditionsForSinkingInQuicksandIntern()

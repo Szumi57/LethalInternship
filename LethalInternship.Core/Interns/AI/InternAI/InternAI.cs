@@ -703,9 +703,20 @@ namespace LethalInternship.Core.Interns.AI
             movement += randomMovementOffset;
             Npc.thisController.Move(movement * Time.deltaTime);
 
+            // Rotation
             if (direction.Value.sqrMagnitude > 0.001f)
             {
-                Npc.transform.rotation = Quaternion.LookRotation(direction.Value, Vector3.up);
+                Quaternion targetRotation = Quaternion.LookRotation(direction.Value, Vector3.up);
+                float angle = Quaternion.Angle(Npc.transform.rotation, targetRotation);
+                float rotationSpeed = Mathf.Lerp(
+                    240f,  // max rot speed
+                    1080f, // min rot speed
+                    angle / 180f);
+
+                Npc.transform.rotation = Quaternion.RotateTowards(
+                    Npc.transform.rotation,
+                    targetRotation,
+                    rotationSpeed * Time.deltaTime);
             }
         }
 
@@ -780,8 +791,7 @@ namespace LethalInternship.Core.Interns.AI
             randomMovementOffset = new Vector3(
                 UnityEngine.Random.Range(-0.15f, 0.15f),
                 0f,
-                UnityEngine.Random.Range(-0.15f, 0.15f)
-            );
+                UnityEngine.Random.Range(-0.15f, 0.15f));
         }
 
         private bool ShouldFreeMovement()
