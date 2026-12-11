@@ -99,7 +99,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
             bool settingUpPoint = CanSetUpGatheringPoint && !isGatheringPointSet;
             bool restrictedLocation = StartOfRound.Instance != null && (StartOfRound.Instance.inShipPhase
                                                                     || StartOfRound.Instance.shipIsLeaving
-                                                                    || InternManager.Instance.IsCurrentMoonCompanyMoon());
+                                                                    || InternManager.Instance.CanSellInCurrentMoon());
             bool interactable = settingUpPoint && !restrictedLocation;
             if (DebugConst.ALLOW_COMMANDS_ALWAYS)
                 interactable = true;
@@ -147,11 +147,11 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
 
             fullText = UIConst.COMMANDS_BUTTON_STRING[(int)GetCurrentInputAction()];
             StopTypeTextCoroutine();
-            if (TMPDescription != null)
-            {
-                typingCoroutine = StartCoroutine(TypeText());
-                cursorCoroutine = StartCoroutine(CursorBlink());
-            }
+            //if (TMPDescription != null)
+            //{
+            //    typingCoroutine = StartCoroutine(TypeText());
+            //    cursorCoroutine = StartCoroutine(CursorBlink());
+            //}
         }
 
         private void StopHover()

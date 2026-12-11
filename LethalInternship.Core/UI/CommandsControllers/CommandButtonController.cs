@@ -28,7 +28,7 @@ namespace LethalInternship.Core.UI.CommandsControllers
         public static System.Action<EnumInputAction> OnSelected = null!;
 
         // Hold ?
-        [SerializeField] private float holdTime = 0.4f;
+        [SerializeField] private float holdTime = 0.3f;
         [SerializeField] private bool HoldToAction = false;
 
         // Visibility

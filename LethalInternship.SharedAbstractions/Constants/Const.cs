@@ -118,7 +118,7 @@ namespace LethalInternship.SharedAbstractions.Constants
         public static readonly float DISTANCE_START_RUNNING = 2f;
         public static readonly float DISTANCE_STOP_RUNNING = 7f;
         public static readonly float DISTANCE_CLOSE_ENOUGH_HOR = 4f;
-        public static readonly float DISTANCE_CLOSE_ENOUGH_VER = 2f;
+        public static readonly float DISTANCE_CLOSE_ENOUGH_VER = 2.5f;
         public static readonly float DISTANCE_TO_ENTRANCE = 1f;
         public static readonly float OUTSIDE_INSIDE_DISTANCE_LIMIT = 100f;
 

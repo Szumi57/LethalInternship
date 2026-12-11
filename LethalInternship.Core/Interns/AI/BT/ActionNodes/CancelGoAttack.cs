@@ -16,7 +16,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 || ai.isOutside != context.CurrentEnemy.isOutside)
             {
                 ai.SetCommandFeedback(EnumTempCommandFeedback.EnemyNotHere);
-                context.InternAI.SetCommandToFollowPlayer(playVoice: false);
+                context.InternAI.SetFallbackCommand(playVoice: false);
                 return BehaviourTreeStatus.Success;
             }
 
@@ -32,7 +32,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 ai.SetCommandFeedback(EnumTempCommandFeedback.CantKillEnemy);
             }
 
-            context.InternAI.SetCommandToFollowPlayer(playVoice: false);
+            context.InternAI.SetFallbackCommand(playVoice: false);
             return BehaviourTreeStatus.Success;
         }
     }

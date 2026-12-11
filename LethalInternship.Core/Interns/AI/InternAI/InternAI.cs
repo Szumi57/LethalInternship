@@ -709,8 +709,8 @@ namespace LethalInternship.Core.Interns.AI
                 Quaternion targetRotation = Quaternion.LookRotation(direction.Value, Vector3.up);
                 float angle = Quaternion.Angle(Npc.transform.rotation, targetRotation);
                 float rotationSpeed = Mathf.Lerp(
-                    240f,  // max rot speed
-                    1080f, // min rot speed
+                    720f,  // min rot speed
+                    1080f, // max rot speed
                     angle / 180f);
 
                 Npc.transform.rotation = Quaternion.RotateTowards(

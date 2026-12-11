@@ -126,12 +126,6 @@ namespace LethalInternship.Core.TerminalAdapter.TerminalStates
 
             // Landing status
             string landingStatus = instanceIM.LandingStatusAllowed ? TerminalConst.STRING_LANDING_STATUS_ALLOWED : TerminalConst.STRING_LANDING_STATUS_ABORTED;
-            bool isCurrentMoonCompanyBuilding = instanceIM.IsCurrentMoonCompanyMoon();
-            if (isCurrentMoonCompanyBuilding)
-            {
-                landingStatus += TerminalConst.STRING_LANDING_STATUS_ABORTED_COMPANY_MOON;
-            }
-
             int nbInternsPurchasable = instanceIDM.GetNbIdentitiesAvailable() + diffNbInternAvailable;
             int nbInternsToDropShip = instanceIDM.GetNbIdentitiesToDrop() + diffNbInternToDrop;
 
@@ -141,8 +135,7 @@ namespace LethalInternship.Core.TerminalAdapter.TerminalStates
             _sb.Clear();
 
             if (instanceSOR.inShipPhase
-                || instanceSOR.shipIsLeaving
-                || isCurrentMoonCompanyBuilding)
+                || instanceSOR.shipIsLeaving)
             {
                 // in space or on company building moon
                 _sb.Append(string.Format(TerminalConst.TEXT_INFO_PAGE_IN_SPACE,

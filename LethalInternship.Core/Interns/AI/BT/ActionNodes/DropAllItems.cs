@@ -13,7 +13,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             if (ai.AreHandsFree())
             {
                 PluginLoggerHook.LogDebug?.Invoke($"{ai.Npc.playerUsername} DropAllItems action ended, no item held -> SetCommandToFollowPlayer");
-                ai.SetCommandToFollowPlayer(playVoice: false);
+                ai.SetFallbackCommand(playVoice: false);
                 return BehaviourTreeStatus.Success;
             }
 

@@ -19,14 +19,14 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 if (context.InternAI.CurrentCommand == EnumCommandTypes.GoFetchItem)
                 {
                     // Item grabbed and/or null
-                    ai.SetCommandToFollowPlayer(playVoice: false);
+                    ai.SetFallbackCommand(playVoice: false);
                 }
                 else if (context.NbItemsToCheck == 0) // while scavenging
                 {
                     ai.SetCommandFeedback(EnumTempCommandFeedback.NoItemsLeftToGrab);
                     if (ai.AreHandsFree())
                     {
-                        ai.SetCommandToFollowPlayer(playVoice: false);
+                        ai.SetFallbackCommand(playVoice: false);
                     }
                     else
                     {

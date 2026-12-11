@@ -42,11 +42,14 @@ namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
             {
                 // Close enough from position
                 stuckCounter = 0;
-                //Debug.Log($"{ai.Npc.playerUsername} TooFarFromPos currentPoint {currentPoint} HorizontalDistance {Mathf.Sqrt(sqrHorizontalDistance)} destination {context.PathfindingContext.Destination}");
+                //Debug.Log($"{ai.Npc.playerUsername} TooFarFromPos 'Close enough' currentPoint {currentPoint} HorizontalDistance {Mathf.Sqrt(sqrHorizontalDistance)} destination {context.PathfindingContext.Destination}");
                 return false;
             }
 
-            //SharedAbstractions.Hooks.PluginLoggerHooks.PluginLoggerHook.LogDebug?.Invoke($"{context.PathController.GetCurrentPoint()} sqrHorizontalDistance {sqrHorizontalDistance}");
+            //if (sqrHorizontalDistance > Const.DISTANCE_CLOSE_ENOUGH_HOR * Const.DISTANCE_CLOSE_ENOUGH_HOR)
+            //    Debug.Log($"{ai.Npc.playerUsername} currentPoint {currentPoint}, intern pos {ai.transform.position}, HorizontalDistance {Mathf.Sqrt(sqrHorizontalDistance)} > {Const.DISTANCE_CLOSE_ENOUGH_HOR}");
+            //if (sqrVerticalDistance > Const.DISTANCE_CLOSE_ENOUGH_VER * Const.DISTANCE_CLOSE_ENOUGH_VER)
+            //    Debug.Log($"{ai.Npc.playerUsername} currentPoint {currentPoint}, intern pos {ai.transform.position}, VertDistance {Mathf.Sqrt(sqrVerticalDistance)} > {Const.DISTANCE_CLOSE_ENOUGH_VER}");
 
             // Too far from position
             return true;

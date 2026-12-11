@@ -89,6 +89,7 @@ namespace LethalInternship.Core.Interns.AI
             // Change ai state
             SyncAssignTargetAndSetMovingTo(GetClosestIrlPlayer());
 
+            NpcController.Npc.ResetFallGravity();
             spawnAnimationCoroutine = null;
             yield break;
         }
@@ -185,6 +186,7 @@ namespace LethalInternship.Core.Interns.AI
             NpcController.Npc.inSpecialInteractAnimation = false;
             UpdateInternSpecialAnimationValue(specialAnimation: false, timed: 0f, climbingLadder: false);
 
+            NpcController.Npc.ResetFallGravity();
             spawnAnimationCoroutine = null;
 
             // Change ai state

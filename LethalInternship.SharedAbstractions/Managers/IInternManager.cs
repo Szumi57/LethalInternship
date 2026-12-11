@@ -110,6 +110,7 @@ namespace LethalInternship.SharedAbstractions.Managers
 
         DepositItemsDesk? GetDepositItemsDesk();
 
+        bool CanSellInCurrentMoon();
         bool IsCurrentMoonCompanyMoon();
         bool IsShipReachable();
     }

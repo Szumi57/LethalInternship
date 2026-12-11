@@ -219,7 +219,7 @@ namespace LethalInternship.Core.Interns.AI
             InternManager.Instance.DisableInternControllerModel(NpcController.Npc.gameObject, NpcController.Npc, enable: true, disableLocalArms: true);
 
             // Set intern to follow
-            SetCommandToFollowPlayer();
+            SetFallbackCommand();
         }
 
         #endregion

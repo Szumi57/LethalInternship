@@ -32,6 +32,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         EnumCommandTypes CurrentCommand { get; }
         IPointOfInterest? GetPointOfInterest();
         void AssignOrder(Order order);
+        void SetFallbackCommand(bool playVoice = true);
         void SetCommandToFollowPlayer(bool playVoice = true);
         void SetCommandToScavengingToShip();
         void SetCommandToScavengingToCruiser();

@@ -47,7 +47,7 @@ namespace LethalInternship.Core.Interns.AI
             EnumCommandTypes? newCommand = pointOfInterest.GetCommand();
             if (newCommand == null)
             {
-                SetCommandToFollowPlayer();
+                SetFallbackCommand();
                 return;
             }
 
@@ -55,6 +55,28 @@ namespace LethalInternship.Core.Interns.AI
 
             // AI
             BTController.ResetContextNewCommandToInterestPoint(pointOfInterest);
+        }
+
+        public void SetFallbackCommand(bool playVoice = true)
+        {
+            if (StartOfRound.Instance.inShipPhase
+                || InternManager.Instance.CanSellInCurrentMoon())
+            {
+                Transform? shipTransform = InternManager.Instance.ShipTransform;
+                if (shipTransform == null)
+                {
+                    PluginLoggerHook.LogError?.Invoke("InputManager GiveOrderGoToShip shipTransform not found !");
+                    SetCommandToFollowPlayer();
+                    return;
+                }
+
+                IPointOfInterest pointOfInterest = InternManager.Instance.GetPointOfInterestOrNewShipPoint(shipTransform);
+                SetCommandTo(pointOfInterest);
+            }
+            else
+            {
+                SetCommandToFollowPlayer();
+            }
         }
 
         public void SetCommandToFollowPlayer(bool playVoice = true)
@@ -126,8 +148,8 @@ namespace LethalInternship.Core.Interns.AI
             }
             if (this.AreHandsFree())
             {
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToShip but no items held = SetCommandToFollowPlayer");
-                SetCommandToFollowPlayer(playVoice: false);
+                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToShip but no items held = SetFallbackCommand");
+                SetFallbackCommand(playVoice: false);
                 return;
             }
 
@@ -148,8 +170,8 @@ namespace LethalInternship.Core.Interns.AI
             }
             if (this.AreHandsFree())
             {
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToGatheringPoint but no items held = SetCommandToFollowPlayer");
-                SetCommandToFollowPlayer(playVoice: false);
+                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToGatheringPoint but no items held = SetFallbackCommand");
+                SetFallbackCommand(playVoice: false);
                 return;
             }
 
@@ -242,7 +264,7 @@ namespace LethalInternship.Core.Interns.AI
             {
                 PendingCommand = CurrentCommand;
                 CurrentCommand = EnumCommandTypes.WaitForCommand;
-                //PluginLoggerHook.LogDebug?.Invoke($"SetCommandToWaitForCommand wait true");
+                //Debug.Log($"SetCommandToWaitForCommand wait true");
             }
             else
             {
@@ -252,10 +274,10 @@ namespace LethalInternship.Core.Interns.AI
                     if (CurrentCommand == EnumCommandTypes.WaitForCommand
                         || CurrentCommand == EnumCommandTypes.None)
                     {
-                        //PluginLoggerHook.LogDebug?.Invoke($"SetCommandToWaitForCommand wait false, CurrentCommand {CurrentCommand} set to FollowPlayer");
-                        CurrentCommand = EnumCommandTypes.FollowPlayer;
+                        SetFallbackCommand(playVoice: false);
+                        CurrentCommand = PendingCommand;
+                        //Debug.Log($"SetCommandToWaitForCommand wait false, new command {CurrentCommand}");
                     }
-                    //PluginLoggerHook.LogDebug?.Invoke($"SetCommandToWaitForCommand wait false, new command {CurrentCommand}");
 
                     // Voice
                     PlayVoiceAfterCommand(voiceToPlay);

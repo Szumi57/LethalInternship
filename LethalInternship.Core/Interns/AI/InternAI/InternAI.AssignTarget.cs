@@ -75,7 +75,7 @@ namespace LethalInternship.Core.Interns.AI
             SetMovingTowardsTargetPlayer(targetPlayer);
 
             SetDestinationToPositionInternAI(this.targetPlayer.transform.position);
-            SetCommandToFollowPlayer();
+            SetFallbackCommand();
         }
 
         #endregion

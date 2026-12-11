@@ -136,10 +136,10 @@ namespace LethalInternship.Core.Managers
             //if (_debugTimer >= 0.17f)
             //{
             //    _debugTimer = 0f;
-            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GrabIntern.IsPressed()) { float x = 0.05f; if (Keyboard.current.leftShiftKey.isPressed) { x *= -1; } DebugShiftNewGrid(x: x); }
-            //    if (PluginRuntimeProvider.Context.InputActionsInstance.ManageIntern.IsPressed()) { float z = 0.05f; if (Keyboard.current.leftShiftKey.isPressed) { z *= -1; } DebugShiftNewGrid(0, 0, z: z); }
-            //    if (PluginRuntimeProvider.Context.InputActionsInstance.MakeInternLookAtPosition.IsPressed()) { float w = 0.1f; if (Keyboard.current.leftShiftKey.isPressed) { w *= -1; } DebugShiftNewGrid(0, 0, 0, width: w); }
-            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GiveItemToIntern.IsPressed()) { float h = 0.1f; if (Keyboard.current.leftShiftKey.isPressed) { h *= -1; } DebugShiftNewGrid(0, 0, 0, 0, height: h); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GrabIntern.IsPressed()) { float x = 0.05f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { x *= -1; } DebugShiftNewGrid(x: x); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.ManageIntern.IsPressed()) { float z = 0.05f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { z *= -1; } DebugShiftNewGrid(0, 0, z: z); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.MakeInternLookAtPosition.IsPressed()) { float w = 0.1f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { w *= -1; } DebugShiftNewGrid(0, 0, 0, width: w); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GiveItemToIntern.IsPressed()) { float h = 0.1f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { h *= -1; } DebugShiftNewGrid(0, 0, 0, 0, height: h); }
             //}
         }
 

@@ -47,9 +47,9 @@ namespace LethalInternship.Core.Managers
             if (_companyMoonGrid == null)
             {
                 _companyMoonGrid = new NavigationGrid(
-                    origin: new Vector3(-28.05f, -2.63f, -38.07f),
+                    origin: new Vector3(-28.10f, -2.63f, -67.22f),
                     worldWidth: 43.5f,
-                    worldHeight: 50f,
+                    worldHeight: 71.6f,
                     cellSize: cellSize,
                     rayStartHeight: 3f,
                     obstacleMask: StartOfRound.Instance.collidersAndRoomMaskAndDefault,

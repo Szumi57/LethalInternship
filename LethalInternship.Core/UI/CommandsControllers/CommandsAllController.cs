@@ -165,7 +165,7 @@ namespace LethalInternship.Core.UI.CommandsControllers
                 bool restrictedLocation = sor.shipIsLeaving || !sor.shipHasLanded;
 
                 bool inShipPhase = sor.inShipPhase;
-                bool sellingLocation = InternManager.Instance.IsCurrentMoonCompanyMoon();
+                bool sellingLocation = InternManager.Instance.CanSellInCurrentMoon();
                 CommandUIMode mode;
                 if (inShipPhase)
                     mode = CommandUIMode.InSpace;

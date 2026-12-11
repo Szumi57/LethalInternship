@@ -74,12 +74,6 @@ namespace LethalInternship.Core.Managers
         /// <returns><c>true</c> if a positive number of interns are scheduled to dropship on moon, <c>false</c> otherwise or on company moon</returns>
         public bool AreInternsScheduledToLand()
         {
-            // no drop of interns on company building moon
-            if (IsCurrentMoonCompanyMoon())
-            {
-                return false;
-            }
-
             return isAnInternScheduledToLand && LandingStatusAllowed;
         }
 
@@ -639,6 +633,11 @@ namespace LethalInternship.Core.Managers
                     //PluginLoggerHook.LogDebug?.Invoke($"unlockable index {unlockable.Key}");
                 }
             }
+        }
+
+        public bool CanSellInCurrentMoon()
+        {
+            return IsCurrentMoonCompanyMoon();
         }
 
         public bool IsCurrentMoonCompanyMoon()

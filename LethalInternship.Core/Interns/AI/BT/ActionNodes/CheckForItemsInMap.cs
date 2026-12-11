@@ -141,7 +141,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 if (ai.AreHandsFree())
                 {
                     ai.TryPlayCantDoCommandVoiceAudio();
-                    ai.SetCommandToFollowPlayer(playVoice: false);
+                    ai.SetFallbackCommand(playVoice: false);
                     return BehaviourTreeStatus.Success;
                 }
 
