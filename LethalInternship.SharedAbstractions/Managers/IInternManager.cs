@@ -115,5 +115,7 @@ namespace LethalInternship.SharedAbstractions.Managers
         bool IsShipReachable();
         void SetInternGrabbedByWithNewRagdollObjectServerRpc(int idInternController,
                                                              int idPlayerHolder);
+
+        bool IsRagdollBodyRegistred(RagdollGrabbableObject rgo);
     }
 }

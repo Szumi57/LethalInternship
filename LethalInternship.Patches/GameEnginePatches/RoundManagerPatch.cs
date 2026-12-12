@@ -109,5 +109,45 @@ namespace LethalInternship.Patches.GameEnginePatches
 
             return codes.AsEnumerable();
         }
+
+        [HarmonyPatch("DespawnPropsAtEndOfRound")]
+        [HarmonyTranspiler]
+        static IEnumerable<CodeInstruction> DespawnPropsAtEndOfRound_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+        {
+            var startIndex = -1;
+            var codes = new List<CodeInstruction>(instructions);
+
+            // ----------------------------------------------------------------------
+            for (var i = 0; i < codes.Count - 8; i++)
+            {
+                if (codes[i].ToString().StartsWith("ldstr") // 201
+                    && codes[i + 1].ToString().StartsWith("call static void UnityEngine.Debug::Log")
+                    && codes[i + 8].ToString().StartsWith("callvirt void Unity.Netcode.NetworkObject::Despawn"))
+                {
+                    startIndex = i;
+                    break;
+                }
+            }
+            if (startIndex > -1)
+            {
+                List<CodeInstruction> codesToAdd = new List<CodeInstruction>
+                {
+                    new CodeInstruction(OpCodes.Ldloc_0),
+                    new CodeInstruction(OpCodes.Ldloc_S, 9),
+                    new CodeInstruction(OpCodes.Ldelem_Ref),
+                    new CodeInstruction(OpCodes.Call, PatchesUtil.IsGrabbableObjectPropsOfInternMethod),
+                    new CodeInstruction(OpCodes.Brtrue_S, codes[247].labels[0]), // Label19 loop array of grabbable objects add i++
+                };
+                codes.InsertRange(startIndex, codesToAdd);
+
+                startIndex = -1;
+            }
+            else
+            {
+                PluginLoggerHook.LogError?.Invoke($"LethalInternship.Patches.GameEnginePatches.RoundManagerPatch.DespawnPropsAtEndOfRound_Transpiler could not ignore grabbable bodies of interns when despawning props.");
+            }
+
+            return codes.AsEnumerable();
+        }
     }
 }

@@ -44,6 +44,7 @@ namespace LethalInternship.Patches.Utils
         public static readonly MethodInfo DropAllItemsIfInternMethod = SymbolExtensions.GetMethodInfo(() => DropAllItemsIfIntern(new PlayerControllerB()));
         public static readonly MethodInfo BushWolfEnemyCheckIfHitInternMethod = SymbolExtensions.GetMethodInfo(() => BushWolfEnemyCheckIfHitIntern(new BushWolfEnemy(), new PlayerControllerB()));
         public static readonly MethodInfo IsEnemyAIInternMethod = SymbolExtensions.GetMethodInfo(() => IsEnemyAIIntern((EnemyAI)new object()));
+        public static readonly MethodInfo IsGrabbableObjectPropsOfInternMethod = SymbolExtensions.GetMethodInfo(() => IsGrabbableObjectPropsOfIntern((GrabbableObject)new object()));
 
         public static readonly MethodInfo GetGameobjectMethod = AccessTools.PropertyGetter(typeof(UnityEngine.Component), "gameObject");
 
@@ -332,6 +333,16 @@ namespace LethalInternship.Patches.Utils
         private static bool IsEnemyAIIntern(EnemyAI enemyAI)
         {
             return enemyAI is IInternAI;
+        }
+
+        private static bool IsGrabbableObjectPropsOfIntern(GrabbableObject grabbableObject)
+        {
+            RagdollGrabbableObject? rgo = grabbableObject as RagdollGrabbableObject;
+            if (rgo != null)
+            {
+                return InternManagerProvider.Instance.IsRagdollBodyRegistred(rgo);
+            }
+            return false;
         }
 
         // Other utils

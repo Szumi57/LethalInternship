@@ -689,5 +689,14 @@ namespace LethalInternship.Core.Managers
                 intern.GrabInternLocal((ulong)idPlayerHolder);
             }
         }
+
+        public bool IsRagdollBodyRegistred(RagdollGrabbableObject rgo)
+        {
+            foreach (RagdollGrabbableObject? ragdollRegistred in RagdollInternBodies)
+            {
+                if (ragdollRegistred == rgo) return true;
+            }
+            return false;
+        }
     }
 }
