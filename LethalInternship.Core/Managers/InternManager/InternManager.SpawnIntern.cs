@@ -563,7 +563,8 @@ namespace LethalInternship.Core.Managers
                 List<IInternIdentity> identitiesToSpawn = new List<IInternIdentity>();
                 foreach (var identity in IdentityManager.Instance.GetIdentitiesSpawned())
                 {
-                    if (identity.InternAI != null)
+                    if (identity.InternAI != null // with body so already spawn
+                        || !identity.Alive)
                     {
                         continue;
                     }
@@ -585,7 +586,9 @@ namespace LethalInternship.Core.Managers
                                                });
                     yield return new WaitForSeconds(0.3f);
                 }
+                break;
             }
+            yield break;
         }
 
         private IEnumerator LateSpawnInterns()
@@ -600,7 +603,8 @@ namespace LethalInternship.Core.Managers
             List<IInternIdentity> identitiesToLateSpawn = new List<IInternIdentity>();
             foreach (var identity in IdentityManager.Instance.GetIdentitiesSpawned())
             {
-                if (identity.InternAI != null)
+                if (identity.InternAI != null // with body so already spawn
+                     || !identity.Alive)
                 {
                     continue;
                 }
@@ -646,6 +650,44 @@ namespace LethalInternship.Core.Managers
         public void RemoveAssociatedIdentityFrom(PlayerControllerB body)
         {
             _associatedBodies.Remove(body);
+        }
+
+        private bool isRecoveringRagdollBody;
+        [ServerRpc(RequireOwnership = false)]
+        public void SetInternGrabbedByWithNewRagdollObjectServerRpc(int idInternController,
+                                                                    int idPlayerHolder)
+        {
+            if (isRecoveringRagdollBody)
+                return;
+
+            isRecoveringRagdollBody = true;
+
+            RecoverRagdollBody(idInternController, idPlayerHolder);
+        }
+
+        private void RecoverRagdollBody(int idInternController,
+                                        int idPlayerHolder)
+        {
+            NetworkObject networkObject = SpawnRagdollBodies(idInternController);
+
+            isRecoveringRagdollBody = false;
+
+            SetInternGrabbedByWithNewRagdollObjectClientRpc(idInternController, idPlayerHolder, networkObject);
+        }
+
+        [ClientRpc]
+        private void SetInternGrabbedByWithNewRagdollObjectClientRpc(int idInternController,
+                                                                     int idPlayerHolder,
+                                                                     NetworkObjectReference networkObjectReferenceRagdollInternBody)
+        {
+            IInternAI? intern = GetInternAI(idInternController);
+            if (intern != null)
+            {
+                networkObjectReferenceRagdollInternBody.TryGet(out NetworkObject networkObjectRagdollGrabbableObject);
+                RagdollGrabbableObject ragdollBody = networkObjectRagdollGrabbableObject.gameObject.GetComponent<RagdollGrabbableObject>();
+                intern.RagdollInternBody.Init(ragdollBody);
+                intern.GrabInternLocal((ulong)idPlayerHolder);
+            }
         }
     }
 }

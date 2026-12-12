@@ -126,6 +126,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         Action<IInternAI>? OnOwnerChanged { get; set; }
         void SyncAssignTargetAndSetMovingTo(PlayerControllerB newTarget);
         void GrabInternServerRpc(ulong idPlayerGrabberController);
+        void GrabInternLocal(ulong idPlayerGrabberController);
 
         Action<IInternAI>? OnHeldItemsChanged { get; set; }
         List<GrabbableObject> GetHeldGrabbableObjects();

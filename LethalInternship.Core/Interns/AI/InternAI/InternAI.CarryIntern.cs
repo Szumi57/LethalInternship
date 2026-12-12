@@ -23,6 +23,18 @@ namespace LethalInternship.Core.Interns.AI
         [ClientRpc]
         private void GrabInternClientRpc(ulong idPlayerGrabberController)
         {
+            if (!RagdollInternBody.IsRagdollValid())
+            {
+                InternManager.Instance.SetInternGrabbedByWithNewRagdollObjectServerRpc((int)this.Npc.playerClientId,
+                                                                                       (int)idPlayerGrabberController);
+                return;
+            }
+
+            GrabInternLocal(idPlayerGrabberController);
+        }
+
+        public void GrabInternLocal(ulong idPlayerGrabberController)
+        {
             PlayerControllerB playerGrabberController = StartOfRound.Instance.allPlayerScripts[idPlayerGrabberController];
 
             InstantiateDeadBodyInfo(playerGrabberController);

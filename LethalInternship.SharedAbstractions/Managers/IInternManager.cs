@@ -113,5 +113,7 @@ namespace LethalInternship.SharedAbstractions.Managers
         bool CanSellInCurrentMoon();
         bool IsCurrentMoonCompanyMoon();
         bool IsShipReachable();
+        void SetInternGrabbedByWithNewRagdollObjectServerRpc(int idInternController,
+                                                             int idPlayerHolder);
     }
 }

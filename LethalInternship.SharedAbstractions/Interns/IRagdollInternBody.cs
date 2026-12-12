@@ -7,16 +7,18 @@ namespace LethalInternship.SharedAbstractions.Interns
     /// </summary>
     public interface IRagdollInternBody
     {
-        public void SetGrabbedBy(PlayerControllerB playerGrabberController,
-                                 DeadBodyInfo deadBodyInfo,
-                                 int idPlayerHolder);
-        public void Hide();
-        public void SetFreeRagdoll(DeadBodyInfo deadBodyInfo);
-        public float GetWeight();
-        public DeadBodyInfo? GetDeadBodyInfo();
-        public bool IsRagdollBodyHeld();
-        public bool IsRagdollBodyHeldByPlayer(int idPlayer);
-        public PlayerControllerB GetPlayerHolder();
-        public bool IsRagdollEnabled();
+        void Init(RagdollGrabbableObject ragdollGrabbableObject);
+        void SetGrabbedBy(PlayerControllerB playerGrabberController,
+                          DeadBodyInfo deadBodyInfo,
+                          int idPlayerHolder);
+        void Hide();
+        void SetFreeRagdoll(DeadBodyInfo deadBodyInfo);
+        float GetWeight();
+        DeadBodyInfo? GetDeadBodyInfo();
+        bool IsRagdollValid();
+        bool IsRagdollBodyHeld();
+        bool IsRagdollBodyHeldByPlayer(int idPlayer);
+        PlayerControllerB GetPlayerHolder();
+        bool IsRagdollEnabled();
     }
 }

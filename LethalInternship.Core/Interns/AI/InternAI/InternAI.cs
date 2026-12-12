@@ -327,7 +327,8 @@ namespace LethalInternship.Core.Interns.AI
                 RaycastHit groundRaycastHit = IsTouchingGroundTimedCheck.GetGroundHit(NpcController.Npc.thisPlayerBody.position);
                 foreach (var kvp in InternManager.Instance.DictTagSurfaceIndex)
                 {
-                    if (groundRaycastHit.collider.CompareTag(kvp.Key))
+                    if (groundRaycastHit.collider != null
+                        && groundRaycastHit.collider.CompareTag(kvp.Key))
                     {
                         NpcController.Npc.currentFootstepSurfaceIndex = kvp.Value;
                         break;
@@ -629,7 +630,7 @@ namespace LethalInternship.Core.Interns.AI
                 }
             }
             else if (Npc.isInElevator
-                    && !InternManager.Instance.IsShipReachable()
+                    && (StartOfRound.Instance.inShipPhase || !InternManager.Instance.IsShipReachable() || StartOfRound.Instance.shipIsLeaving)
                     && (NpcController.HasToMove || isProgressiveTeleporting))
             {
                 NavigationGrid shipGrid = InternManager.Instance.RequestShipGrid(shipTransform: Npc.transform.parent,

@@ -7,9 +7,14 @@ namespace LethalInternship.Core.Interns
     public class RagdollInternBody : IRagdollInternBody
     {
         private int idPlayerHolder = -1;
-        private RagdollGrabbableObject ragdollGrabbableObject;
+        private RagdollGrabbableObject ragdollGrabbableObject = null!;
 
         public RagdollInternBody(RagdollGrabbableObject ragdollGrabbableObject)
+        {
+            Init(ragdollGrabbableObject);
+        }
+
+        public void Init(RagdollGrabbableObject ragdollGrabbableObject)
         {
             this.ragdollGrabbableObject = ragdollGrabbableObject;
             this.ragdollGrabbableObject.transform.position = StartOfRound.Instance.notSpawnedPosition.position;
@@ -89,6 +94,12 @@ namespace LethalInternship.Core.Interns
         {
             return ragdollGrabbableObject?.ragdoll;
         }
+
+        public bool IsRagdollValid()
+        {
+            return ragdollGrabbableObject != null;
+        }
+
         public bool IsRagdollBodyHeld()
         {
             return ragdollGrabbableObject.isHeld;
