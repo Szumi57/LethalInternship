@@ -116,8 +116,6 @@ namespace LethalInternship.Core.Managers
 
             CheckIsAnInternScheduledToLand();
 
-            ProcessCalculatePathQueue();
-
             UpdateShipReachability();
 
             // -----

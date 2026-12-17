@@ -1,5 +1,4 @@
 ﻿using LethalInternship.Core.Interns.AI.CoroutineControllers;
-using LethalInternship.Core.Interns.AI.Dijkstra;
 using LethalInternship.Core.Managers;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,9 +9,6 @@ namespace LethalInternship.Core.Interns.AI.BT
     public class BTContext
     {
         public InternAI InternAI { get; set; } = null!;
-
-        public PathController PathController { get; set; } = new PathController();
-        public PathfindingContext PathfindingContext { get; set; } = new PathfindingContext();
 
         public SearchCoroutineController searchForPlayers { get; set; } = null!;
 

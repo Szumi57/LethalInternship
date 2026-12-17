@@ -54,9 +54,6 @@ namespace LethalInternship.Core.Interns.AI
             SetCommand(newCommand.Value, playVoice ? EnumVoicesState.OrderedToGoThere : EnumVoicesState.None);
             BTController.BTContext.ResetTriedDoors();
             BTController.BTContext.SetDestination(position: pointOfInterest.GetPoint());
-
-            // AI
-            BTController.ResetContextNewCommandToInterestPoint(pointOfInterest);
         }
 
         public void SetFallbackCommand(bool playVoice = true)
@@ -93,10 +90,7 @@ namespace LethalInternship.Core.Interns.AI
             //Debug.Log($"{Npc.playerUsername} SetCommandToFollowPlayer {Environment.StackTrace}");
             SetCommand(EnumCommandTypes.FollowPlayer, playVoice ? EnumVoicesState.OrderedToFollow : EnumVoicesState.None);
             this.PointOfInterest = null;
-
-            // AI
             BTController.BTContext.SetDestination(transform: this.targetPlayer.transform);
-            //BTController.ResetContextNewCommandFollowPlayer();
         }
 
         public void SetCommandToScavenging(EnumCommandTypes scavengingTo)
@@ -105,30 +99,6 @@ namespace LethalInternship.Core.Interns.AI
             this.PointOfInterest = null;
             BTController.BTContext.ResetCheckedLists();
             BTController.BTContext.ResetTargetItem();
-        }
-        public void SetCommandToScavengingToShip()
-        {
-            SetCommand(EnumCommandTypes.ScavengingToShip, EnumVoicesState.NowScavenging);
-            this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandToScavenging();
-        }
-        public void SetCommandToScavengingToCruiser()
-        {
-            SetCommand(EnumCommandTypes.ScavengingToCruiser, EnumVoicesState.NowScavenging);
-            this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandToScavenging();
-        }
-        public void SetCommandToScavengingToGatheringPoint()
-        {
-            SetCommand(EnumCommandTypes.ScavengingToGatheringPoint, EnumVoicesState.NowScavenging);
-            this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandToScavenging();
         }
 
         public void SetCommandToFetchItem(GrabbableObject itemToFetch)
@@ -146,7 +116,6 @@ namespace LethalInternship.Core.Interns.AI
             {
                 SetCommand(EnumCommandTypes.GoFetchItem, EnumVoicesState.OrderedToGoThere);
                 BTController.BTContext.SetDestination(item: itemToFetch);
-                BTController.ResetContextNewCommandGoFetchItem(itemToFetch);
             }
         }
 
@@ -155,9 +124,6 @@ namespace LethalInternship.Core.Interns.AI
             SetCommand(EnumCommandTypes.Kill, EnumVoicesState.None);
             this.PointOfInterest = null;
             BTController.BTContext.SetDestination(enemyAI: enemy);
-
-            // AI
-            BTController.ResetContextAttackEnemy(enemy);
         }
 
         public void SetCommandToDropToShip()
@@ -183,9 +149,6 @@ namespace LethalInternship.Core.Interns.AI
             this.PointOfInterest = null;
             IPointOfInterest pointOfInterest = InternManager.Instance.GetPointOfInterestOrNewShipPoint(shipTransform);
             BTController.BTContext.SetDestination(transform: shipTransform);
-
-            // AI
-            BTController.ResetContextNewCommandDropToPos(pointOfInterest);
         }
         public void SetCommandToDropToGatheringPoint()
         {
@@ -208,9 +171,6 @@ namespace LethalInternship.Core.Interns.AI
             SetCommand(EnumCommandTypes.DropAllItemsOnGatheringPoint, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
             BTController.BTContext.SetDestination(position: InternManager.Instance.GatheringPoint.GetPoint());
-
-            // AI
-            BTController.ResetContextNewCommandDropToPos(InternManager.Instance.GatheringPoint);
         }
         public void SetCommandToDropToCruiser()
         {
@@ -232,9 +192,6 @@ namespace LethalInternship.Core.Interns.AI
             SetCommand(EnumCommandTypes.DropAllItemsInCruiser, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
             BTController.BTContext.SetDestination(transform: InternManager.Instance.VehicleController.transform);
-
-            // AI
-            BTController.ResetContextNewCommandDropToCruiser();
         }
 
         public void SetCommandToUnloadFromCruiser()
@@ -249,9 +206,6 @@ namespace LethalInternship.Core.Interns.AI
 
             SetCommand(EnumCommandTypes.UnloadCruiser, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandUnloadFromCruiser();
         }
         public void SetCommandToUnloadFromGatheringPoint()
         {
@@ -265,9 +219,6 @@ namespace LethalInternship.Core.Interns.AI
 
             SetCommand(EnumCommandTypes.UnloadGatheringPoint, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandUnloadFromPos(InternManager.Instance.GatheringPoint);
         }
 
         public void SetCommandToSellItemsInCruiser()
@@ -432,8 +383,6 @@ namespace LethalInternship.Core.Interns.AI
 
         public void OnCollisionWithCruiser()
         {
-            this.BTController.ResetContext();
-
             VehicleController? vehicleController = InternManager.Instance.VehicleController;
             if (vehicleController == null)
                 return;

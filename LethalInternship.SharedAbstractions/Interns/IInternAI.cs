@@ -35,9 +35,6 @@ namespace LethalInternship.SharedAbstractions.Interns
         void SetFallbackCommand(bool playVoice = true);
         void SetCommandToFollowPlayer(bool playVoice = true);
         void SetCommandToScavenging(EnumCommandTypes scavengingTo);
-        void SetCommandToScavengingToShip();
-        void SetCommandToScavengingToCruiser();
-        void SetCommandToScavengingToGatheringPoint();
         void SetCommandToFetchItem(GrabbableObject itemToFetch);
         void SetCommandTo(IPointOfInterest pointOfInterest, bool playVoice = true);
         void SetCommandToAttackEnemy(EnemyAI enemy);

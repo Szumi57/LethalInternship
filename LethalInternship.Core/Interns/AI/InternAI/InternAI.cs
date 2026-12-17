@@ -470,12 +470,6 @@ namespace LethalInternship.Core.Interns.AI
                 return false;
             }
 
-            if (InternManager.Instance.GetCurrentBatch() == (int)Npc.playerClientId)
-            {
-                //PluginLoggerHook.LogDebug?.Invoke($"Current batch for intern ! id {Npc.playerClientId}");
-                return false;
-            }
-
             // Reset time
             updateDestinationIntervalInternAI = AIIntervalTime;
             return true;
