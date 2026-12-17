@@ -549,9 +549,11 @@ namespace LethalInternship.Core.Managers
                 {
                     _cursorTooltips.Add(("commandFeedback", UIConst.TOOLTIP_NOT_OWNED));
                 }
-                else if (intern.TempCommandFeedback != EnumTempCommandFeedback.None)
+                else
                 {
-                    _cursorTooltips.Add(("commandFeedback", GetCommandFeedbackString(intern.TempCommandFeedback, intern.CurrentCommand)));
+                    _cursorTooltips.Add(("commandFeedback", UIConst.TOOLTIP_EXECUTING_COMMAND[(int)intern.CurrentCommand]));
+                    if (intern.TempCommandFeedback != EnumTempCommandFeedback.None)
+                        _cursorTooltips.Add(("commandFeedback", UIConst.TOOLTIP_COMMAND_FEEDBACK[(int)intern.TempCommandFeedback]));
                 }
 
                 if (intern.NpcController.GetSqrDistanceWithLocalPlayer() < localPlayer.grabDistance * localPlayer.grabDistance)
@@ -591,18 +593,6 @@ namespace LethalInternship.Core.Managers
             SetTooltips(localPlayer.cursorTip,
                         isSeparatorToAdd: false,
                         _cursorTooltips);
-        }
-
-        private string GetCommandFeedbackString(EnumTempCommandFeedback enumTempCommandFeedback, EnumCommandTypes enumCommand)
-        {
-            if (enumTempCommandFeedback == EnumTempCommandFeedback.ExecutingCommand)
-            {
-                return UIConst.TOOLTIP_EXECUTING_COMMAND[(int)enumCommand];
-            }
-            else
-            {
-                return UIConst.TOOLTIP_COMMAND_FEEDBACK[(int)enumTempCommandFeedback];
-            }
         }
 
         #endregion
@@ -748,16 +738,19 @@ namespace LethalInternship.Core.Managers
                                                           allowMultipleInternOutline,
                                                           forceNoOutlines: IsAnyMenuOpen);
 
-
-            InternOutlineController.UpdateEnemiesOutlines(InternManager.Instance.GetEnemiesList(),
+            if (StartOfRound.Instance != null
+                && !StartOfRound.Instance.inShipPhase)
+            {
+                InternOutlineController.UpdateEnemiesOutlines(InternManager.Instance.GetEnemiesList(),
                                                           target?.Enemy,
                                                           allowMultipleInternOutline,
                                                           forceNoOutlines: IsAnyMenuOpen);
 
-            InternOutlineController.UpdateItemsOutlines(InternManager.Instance.GetGrabbableObjectsList(),
-                                                        target?.Item,
-                                                        allowMultipleInternOutline,
-                                                        forceNoOutlines: IsAnyMenuOpen);
+                InternOutlineController.UpdateItemsOutlines(InternManager.Instance.GetGrabbableObjectsList(),
+                                                            target?.Item,
+                                                            allowMultipleInternOutline,
+                                                            forceNoOutlines: IsAnyMenuOpen);
+            }
         }
 
         #endregion

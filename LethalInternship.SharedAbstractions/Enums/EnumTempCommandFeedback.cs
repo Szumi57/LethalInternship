@@ -3,17 +3,24 @@
     public enum EnumTempCommandFeedback
     {
         None = 0,
-        ExecutingCommand,
         NoFreeSlotsAvailable,
         CantHoldItem,
         TargetItemNotGrabbable,
         NoItemsLeftToGrab,
         Thinking,
+        NotHoldingItems,
         NotHoldingWeapon,
         CantKillEnemy,
         Fleeing,
         CombatTooLong,
         EnemyNotHere,
         EnemyTooFar,
+        NoVehicle,
+        NoShip,
+        NoDesk,
+        NoItemFound,
+        NoEntrances,
+        NoPath,
+        NoGatheringPoint,
     }
 }

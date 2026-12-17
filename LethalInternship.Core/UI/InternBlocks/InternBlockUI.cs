@@ -314,14 +314,12 @@ namespace LethalInternship.Core.UI.InternBlocks
             _sb.Append(identity.InternAI.GetNbHeldItems().ToString());
             _sb.Append(" items] ");
 
-            if (identity.InternAI.TempCommandFeedback == EnumTempCommandFeedback.ExecutingCommand)
-            {
-                if (identity.InternAI.PendingCommand == EnumCommandTypes.WaitForCommand)
-                    _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.CurrentCommand]);
-                else
-                    _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.PendingCommand]);
-            }
+            if (identity.InternAI.PendingCommand == EnumCommandTypes.WaitForCommand)
+                _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.CurrentCommand]);
             else
+                _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.PendingCommand]);
+
+            if (identity.InternAI.TempCommandFeedback != EnumTempCommandFeedback.None)
                 _sb.Append(UIConst.TOOLTIP_COMMAND_FEEDBACK[(int)identity.InternAI.TempCommandFeedback]);
 
             _sb.Append(" ");

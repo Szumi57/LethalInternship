@@ -33,18 +33,25 @@ namespace LethalInternship.SharedAbstractions.Constants
 
         public static readonly string[] TOOLTIP_COMMAND_FEEDBACK = {
         "[...]",// None = 0,
-        "[...]",// ExecutingCommand,
         "[Hands full]",// NoFreeSlotsAvailable,
         "[Cannot hold this item]",// CantHoldItem,
         "[Cannot take this item]",// TargetItemNotGrabbable,
         "[No more items to grab]",// NoItemsLeftToGrab,
         "[Thinking]",// Thinking,
+        "[Not holding any item]",// NotHoldingItems,
         "[Not holding any weapon]",// NotHoldingWeapon,
         "[This monster is unkillable]",// CantKillEnemy,
         "[Fleeing !]",// Fleeing,
         "[Combat too long, aborting...]",// CombatTooLong,
         "[The monster is not here]",// EnemyNotHere,
         "[The monster is too far]",// EnemyTooFar,
+        "[No cruiser found]",// NoVehicle,
+        "[No ship ? wtf]",// NoShip,
+        "[Can't sell on this moon]",// NoDesk,
+        "[No item found]",// NoItemFound,
+        "[Can't reach destination: No entrances found]",// NoEntrances,
+        "[Can't reach destination]",// NoPath,
+        "[No gathering point set]",// NoGathringPoint,
         };
 
         public static readonly string[] TOOLTIP_EXECUTING_COMMAND = {

@@ -34,6 +34,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         void AssignOrder(Order order);
         void SetFallbackCommand(bool playVoice = true);
         void SetCommandToFollowPlayer(bool playVoice = true);
+        void SetCommandToScavenging(EnumCommandTypes scavengingTo);
         void SetCommandToScavengingToShip();
         void SetCommandToScavengingToCruiser();
         void SetCommandToScavengingToGatheringPoint();

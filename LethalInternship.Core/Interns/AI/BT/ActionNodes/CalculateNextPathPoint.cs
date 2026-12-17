@@ -24,6 +24,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
         public BehaviourTreeStatus Action(BTContext context)
         {
+            return BehaviourTreeStatus.Success;
             currentContext = context;
             InternAI ai = context.InternAI;
             if (!ai.IsAgentInValidState())

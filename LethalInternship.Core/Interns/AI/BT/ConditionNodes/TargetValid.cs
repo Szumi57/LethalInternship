@@ -1,12 +1,7 @@
-﻿using LethalInternship.Core.Interns.AI.Dijkstra.DJKPoints;
-using LethalInternship.Core.Managers;
-
-namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
+﻿namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
 {
     public class TargetValid : IBTCondition
     {
-        private DJKMovingPoint _targetMovingPoint = new DJKMovingPoint();
-
         public bool Condition(BTContext context)
         {
             InternAI ai = context.InternAI;
@@ -23,9 +18,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
             }
 
             // Target valid
-            _targetMovingPoint.Transform = ai.targetPlayer.transform;
-            _targetMovingPoint.Name = $"targetPlayer {ai.targetPlayer.playerUsername}";
-            context.PathfindingContext.SetDestination(_targetMovingPoint.Clone(InternManager.Instance.Pools));
+            context.SetDestination(transform: ai.targetPlayer.transform);
             return true;
         }
     }

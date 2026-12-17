@@ -1,5 +1,7 @@
-﻿using System;
+﻿using LethalInternship.SharedAbstractions.Constants;
+using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace LethalInternship.Core.BehaviorTree.Nodes
 {
@@ -34,7 +36,14 @@ namespace LethalInternship.Core.BehaviorTree.Nodes
 
         public BehaviourTreeStatus Tick(TimeData time)
         {
-            return fn(time);
+            BehaviourTreeStatus result = fn(time);
+
+            if (DebugConst.SHOW_CONSOLE_DEBUG_BT)
+            {
+                Debug.Log($"'{name}' {result}");
+            }
+
+            return result;
         }
     }
 }

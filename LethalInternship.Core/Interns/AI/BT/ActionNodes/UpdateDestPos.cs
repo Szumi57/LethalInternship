@@ -37,7 +37,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 case EnumCommandTypes.ScavengingToShip:
                 case EnumCommandTypes.UnloadCruiser:
 
-                    SetShipDestination(context, shipTransform);
+                    context.SetDestination(ShipInterestPoint.GetShipPoint(shipTransform));
                     break;
                 case EnumCommandTypes.ScavengingToGatheringPoint:
                 case EnumCommandTypes.UnloadGatheringPoint:
@@ -45,19 +45,18 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                     if (ai.CurrentCommand == EnumCommandTypes.UnloadGatheringPoint
                         && (context.TargetItem == null || !ai.AreFreeSlotsAvailable()))
                     {
-                        SetShipDestination(context, shipTransform);
+                        context.SetDestination(ShipInterestPoint.GetShipPoint(shipTransform));
                         break;
                     }
 
                     var gatheringIP = gatheringPoint?.GetInterestPoint();
                     if (gatheringIP == null)
                     {
-                        SetShipDestination(context, shipTransform);
+                        context.SetDestination(ShipInterestPoint.GetShipPoint(shipTransform));
                         break;
                     }
 
-                    _gatheringPointStaticPoint.Position = gatheringIP.Point;
-                    context.PathfindingContext.SetDestination(_gatheringPointStaticPoint.Clone(InternManager.Instance.Pools));
+                    context.SetDestination(gatheringIP.Point);
                     break;
                 case EnumCommandTypes.SellItemsInShip:
                 //case EnumCommandTypes.SellItemsOnGatheringPoint:
@@ -70,6 +69,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                         _itemPoint.GrabDistance = ai.Npc.grabDistance * PluginRuntimeProvider.Context.Config.InternSizeScale;
                         _itemPoint.SetName(context.TargetItem);
                         context.PathfindingContext.SetDestination(_itemPoint.Clone(InternManager.Instance.Pools));
+                        //context.SetDestination(gatheringIP.Point);
                     }
                     else if (!ai.AreHandsFree())
                     {
@@ -81,9 +81,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                                 pointOnDesk = desk.triggerCollider.bounds.ClosestPoint(ai.Npc.transform.position);
 
                             currentDesk = desk;
-
-                            _depositDeskStaticPoint.Position = pointOnDesk;
-                            context.PathfindingContext.SetDestination(_depositDeskStaticPoint.Clone(InternManager.Instance.Pools));
+                            context.SetDestination(pointOnDesk);
                         }
                     }
 
@@ -91,12 +89,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             }
 
             return BehaviourTreeStatus.Success;
-        }
-
-        private void SetShipDestination(BTContext context, Transform shipTransform)
-        {
-            _shipStaticPoint.Position = ShipInterestPoint.GetShipPoint(shipTransform);
-            context.PathfindingContext.SetDestination(_shipStaticPoint.Clone(InternManager.Instance.Pools));
         }
     }
 }

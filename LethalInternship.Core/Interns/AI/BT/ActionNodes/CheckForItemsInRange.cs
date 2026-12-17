@@ -5,7 +5,6 @@ using LethalInternship.Core.Managers;
 using LethalInternship.Core.Utils;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
-using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
 using LethalInternship.SharedAbstractions.Parameters;
 using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
@@ -31,6 +30,11 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             InternAI ai = context.InternAI;
             context.ForcePickup = false;
 
+            if (itemToGrabInRange != context.TargetItem)
+            {
+                itemToGrabInRange = null;
+            }
+
             if (itemToGrabInRange != null)
             {
                 if (InternManager.Instance.IsGrabbableObjectGrabbable(itemToGrabInRange, context.ForcePickup))
@@ -44,6 +48,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             {
                 CleanTempLists();
                 itemToGrabInRange = null;
+                itemIndex = 0;
 
                 LookingForItemsToGrabInRange(ai, context.ForcePickup);
                 Vector3 aiPos = ai.transform.position;
@@ -60,26 +65,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 }
             }
 
-            if (itemToGrabInRange == null
-                && itemsToCheck.Count > 0)
-            {
-                int indexItemToGrab = GetIndexMinPath();
-                if (indexItemToGrab >= 0)
-                {
-                    // ++ Path to one item found
-                    context.TargetItem = itemsToCheck[indexItemToGrab];
-                    itemToGrabInRange = context.TargetItem;
-                    context.PathfindingContext.CopyFrom(tempPfs[indexItemToGrab]);
-                    context.PathController.CopyFrom(tempPaths[indexItemToGrab]);
-                    PluginLoggerHook.LogDebug?.Invoke($"++R {ai.Npc.playerUsername} CheckForItemsInRange target item {context.TargetItem} {context.TargetItem.transform.position}, valid {context.PathController.IsPathValid()} {context.PathfindingContext.GetFullPathString(context.PathController.PathIds)} {context.PathfindingContext.Destination}");
-                    TryPlayFoundLootVoiceAudio(ai);
-
-                    itemIndex = 0;
-                    itemsToCheck.Clear();
-                    return BehaviourTreeStatus.Success;
-                }
-            }
-
             // We checked everything in range
             if (itemIndex >= itemsToCheck.Count)
             {
@@ -88,9 +73,22 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 return BehaviourTreeStatus.Failure;
             }
 
-            CalculatePathToItem(context, itemsToCheck[itemIndex]);
-
-            return BehaviourTreeStatus.Success;
+            // Check item
+            GrabbableObject itemToGrab = itemsToCheck[itemIndex++];
+            if (context.HasTriedItem(itemToGrab))
+            {
+                Debug.Log($"-- {ai.Npc.playerUsername} CheckForItemsInRange HasTriedItem {itemToGrab.itemProperties.itemName}");
+                return BehaviourTreeStatus.Running;
+            }
+            else
+            {
+                context.SetDestination(item: itemToGrab);
+                itemToGrabInRange = itemToGrab;
+                itemsToCheck.Clear();
+                Debug.Log($"++R {ai.Npc.playerUsername} CheckForItemsInRange target item {context.TargetItem}");
+                TryPlayFoundLootVoiceAudio(ai);
+                return BehaviourTreeStatus.Success;
+            }
         }
 
         /// <summary>

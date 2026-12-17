@@ -13,7 +13,7 @@ namespace LethalInternship.Core.CommandsSystem.Orders
         public override void ApplyTo(IInternAI intern)
         {
             // Give order
-            intern.SetCommandToScavengingToShip();
+            intern.SetCommandToScavenging(SharedAbstractions.Enums.EnumCommandTypes.ScavengingToShip);
         }
     }
 }

@@ -13,7 +13,6 @@ namespace LethalInternship.Core.Interns.AI
 {
     public partial class InternAI
     {
-        public EntranceTeleport[] EntrancesTeleportArray = null!;
         private DoorLock[] doorLocksArray = null!;
         private string stateIndicatorServer = string.Empty;
         private float timerCheckDoor;

@@ -9,7 +9,14 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
     {
         public BehaviourTreeStatus Action(BTContext context)
         {
-            context.TargetItem = FirstItemNearGatheringPoint(context);
+            GrabbableObject? item = FirstItemNearGatheringPoint(context);
+            if (item == null)
+            {
+                context.InternAI.SetCommandFeedback(SharedAbstractions.Enums.EnumTempCommandFeedback.NoItemFound);
+                return BehaviourTreeStatus.Failure;
+            }
+            context.SetDestination(item: item);
+
             return BehaviourTreeStatus.Success;
         }
 

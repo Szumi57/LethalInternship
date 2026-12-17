@@ -4,6 +4,7 @@ using LethalInternship.Core.Interns.AI.BT;
 using LethalInternship.Core.Managers;
 using LethalInternship.Core.Utils;
 using LethalInternship.SharedAbstractions.Adapters;
+using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
@@ -118,9 +119,6 @@ namespace LethalInternship.Core.Interns.AI
         public void Init(EnumSpawnAnimation enumSpawnAnimation)
         {
             InternId = Array.IndexOf(InternManager.Instance.AllInternAIs, this);
-
-            // Entrances
-            EntrancesTeleportArray = FindObjectsByType<EntranceTeleport>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
             // Doors
             doorLocksArray = FindObjectsByType<DoorLock>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
@@ -491,6 +489,10 @@ namespace LethalInternship.Core.Interns.AI
         /// </remarks>
         public override void DoAIInterval()
         {
+            if (DebugConst.SHOW_CONSOLE_DEBUG_BT)
+            {
+                Debug.Log($"{Npc.playerUsername} Behaviour tree debug -------------------------------");
+            }
             BTController.TickTree(AIIntervalTime);
 
             // Doors

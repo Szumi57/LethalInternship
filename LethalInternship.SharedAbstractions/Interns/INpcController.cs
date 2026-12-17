@@ -25,6 +25,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         bool UpdatePositionForNewlyJoinedClient { get; set; }
         public int PlayerMask { get; set; }
 
+        float Speed { get; }
         bool IsTouchingGround { get; set; }
         EnemyAI? EnemyInAnimationWith { get; set; }
         bool IsControllerInCruiser { get; set; }

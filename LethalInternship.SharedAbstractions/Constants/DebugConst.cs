@@ -12,5 +12,6 @@
         public static readonly bool SPAWN_MINESHAFT_FOR_DEBUG = false;
         public static readonly bool TEST_MORE_THAN_X_PLAYER_BYPASS = false;
         public static readonly bool ALLOW_COMMANDS_ALWAYS = false;
+        public static readonly bool SHOW_CONSOLE_DEBUG_BT = true;
     }
 }

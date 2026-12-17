@@ -19,6 +19,9 @@ namespace LethalInternship.Core.Managers
 {
     public partial class InternManager
     {
+        public Action? OnShipLanding { get { return onShipLanding; } set { onShipLanding = value!; } }
+        private Action onShipLanding = null!;
+
         public Transform? ShipTransform
         {
             get
@@ -666,6 +669,7 @@ namespace LethalInternship.Core.Managers
             if (wasInShipPhase && !sor.inShipPhase)
             {
                 landingTimer = Time.time + ShipLandingDuration;
+                onShipLanding?.Invoke();
             }
 
             // Taking off detection

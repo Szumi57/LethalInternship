@@ -21,20 +21,20 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                     // Item grabbed and/or null
                     ai.SetFallbackCommand(playVoice: false);
                 }
-                else if (context.NbItemsToCheck == 0) // while scavenging
-                {
-                    ai.SetCommandFeedback(EnumTempCommandFeedback.NoItemsLeftToGrab);
-                    if (ai.AreHandsFree())
-                    {
-                        ai.SetFallbackCommand(playVoice: false);
-                    }
-                    else
-                    {
-                        // else return scavenged items
-                        //Debug.Log($"{ai.Npc.playerUsername} context.TargetItem == null, context.nbItemsToCheck == 0, !ai.AreHandsFree()");
-                        return BehaviourTreeStatus.Failure;
-                    }
-                }
+                //else if (context.NbItemsToCheck == 0) // while scavenging
+                //{
+                //    ai.SetCommandFeedback(EnumTempCommandFeedback.NoItemsLeftToGrab);
+                //    if (ai.AreHandsFree())
+                //    {
+                //        ai.SetFallbackCommand(playVoice: false);
+                //    }
+                //    else
+                //    {
+                //        // else return scavenged items
+                //        //Debug.Log($"{ai.Npc.playerUsername} context.TargetItem == null, context.nbItemsToCheck == 0, !ai.AreHandsFree()");
+                //        return BehaviourTreeStatus.Failure;
+                //    }
+                //}
                 else
                 {
                     // nbItemsToCheck > 0, still calculating paths to items
@@ -63,7 +63,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 if (!isGrabbableObjectGrabbable)
                     ai.SetCommandFeedback(EnumTempCommandFeedback.TargetItemNotGrabbable);
 
-                context.TargetItem = null;
+                //context.TargetItem = null;
                 ai.TryPlayCantDoCommandVoiceAudio();
                 return BehaviourTreeStatus.Success;
             }

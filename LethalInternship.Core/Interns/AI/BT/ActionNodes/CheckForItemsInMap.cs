@@ -4,7 +4,6 @@ using LethalInternship.Core.Interns.AI.Dijkstra.DJKPoints;
 using LethalInternship.Core.Managers;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
-using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
 using LethalInternship.SharedAbstractions.Parameters;
 using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
@@ -48,113 +47,55 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 CleanTempLists();
 
                 InternManager.Instance.LookingForItemsToGrabInMap(itemsToCheck, context.ForcePickup);
-                for (int i = 0; i < itemsToCheck.Count; i++)
-                {
-                    //Debug.Log($"{ai.Npc.playerUsername} itemsToCheck[{i}] ? {itemsToCheck[i].itemProperties.itemName}");
-                }
+                // for (int i = 0; i < itemsToCheck.Count; i++) { Debug.Log($"{ai.Npc.playerUsername} itemsToCheck[{i}] ? {itemsToCheck[i].itemProperties.itemName}"); }
 
                 if (itemsToCheck.Count == 0)
                 {
-                    context.TargetItem = null;
                     if (!context.cancelScavenging) { ai.TryPlayCantDoCommandVoiceAudio(); }
                     context.cancelScavenging = true;
                     CleanItemsToCheck(context);
-                    return BehaviourTreeStatus.Success;
+                    ai.SetCommandFeedback(EnumTempCommandFeedback.NoItemsLeftToGrab);
+                    return BehaviourTreeStatus.Failure;
                 }
-            }
-
-            if (context.NbItemsToCheck != itemsToCheck.Count)
-            {
-                context.UpdateNbItemsToCheck(itemsToCheck.Count); // Count nb items to check
-
-                // Use random indexes
-                indices = Enumerable.Range(0, itemsToCheck.Count).ToList();
-
-                // Randomize indexes
-                Random rng = new Random();
-                for (int i = itemsToCheck.Count - 1; i > 0; i--)
+                else
                 {
-                    int j = rng.Next(i + 1);
-                    (indices[i], indices[j]) = (indices[j], indices[i]);
-                }
-            }
+                    // Use random indexes
+                    indices = Enumerable.Range(0, itemsToCheck.Count).ToList();
 
-            for (int i = 0; i < itemsToCheck.Count; i++)
-            {
-                if (i >= tempPfs.Count) continue;
-                var pf = tempPfs[i];
-                if (pf != null && pf.Destination != null)
-                {
-                    if (!pf.Destination.ToString().Replace(" ", "").ToLowerInvariant().Contains(itemsToCheck[i].itemProperties.itemName.Replace(" ", "").ToLowerInvariant()))
+                    // Randomize indexes
+                    Random rng = new Random();
+                    for (int i = itemsToCheck.Count - 1; i > 0; i--)
                     {
-                        Debug.Log($"{ai.Npc.playerUsername} itemsToCheck[{i}] {itemsToCheck[i].itemProperties.itemName} != pf {pf.Destination.ToString()}");
-                        for (int j = 0; j < tempPfs.Count; j++)
-                        {
-                            if (tempPfs[j] != null)
-                            {
-                                Debug.Log($"?? temppf ? {ai.Npc.playerUsername} pf i={j} {tempPfs[j].Destination.ToString()}");
-                            }
-                        }
+                        int j = rng.Next(i + 1);
+                        (indices[i], indices[j]) = (indices[j], indices[i]);
                     }
-                }
-            }
-
-            // Check for at least one good path to item
-            if (itemsToCheck.Count > 0)
-            {
-                int indexItemToGrab = GetIndexMinPath();
-                if (indexItemToGrab >= 0)
-                {
-                    // ++ Path to one item found
-                    if (indexItemToGrab >= itemsToCheck.Count)
-                    {
-                        Debug.Log($"!!! indexItemToGrab {indexItemToGrab} itemsToCheck.Count {itemsToCheck.Count}");
-                        foreach (var a in itemsToCheck)
-                        {
-                            Debug.Log($"!!! itemName {a.itemProperties.itemName} {a.transform.position}");
-                        }
-                        Debug.Log($"!!! tempPfs {tempPfs.Count} tempPaths {tempPaths.Count} {tempPfs[indexItemToGrab].Destination}");
-                        Debug.Log($"!!! {tempPfs[indexItemToGrab].GetFullPathString(tempPaths[indexItemToGrab].PathIds)}");
-                    }
-                    context.TargetItem = itemsToCheck[indexItemToGrab];
-                    context.PathfindingContext.CopyFrom(tempPfs[indexItemToGrab]);
-                    context.PathController.CopyFrom(tempPaths[indexItemToGrab]);
-                    PluginLoggerHook.LogDebug?.Invoke($"++M {ai.Npc.playerUsername} CheckForItemsInMap target item {context.TargetItem} {context.TargetItem.transform.position}, valid {context.PathController.IsPathValid()} {context.PathfindingContext.GetFullPathString(context.PathController.PathIds)} {context.PathfindingContext.Destination}");
-
-                    TryPlayNowScavengingVoiceAudio(ai);
-                    CleanItemsToCheck(context);
-                    return BehaviourTreeStatus.Success;
                 }
             }
 
             // We checked everything
             if (itemIndex >= itemsToCheck.Count)
             {
-                PluginLoggerHook.LogDebug?.Invoke($"??M {ai.Npc.playerUsername} NOTHING more grabbable on map");
+                Debug.Log($"??M {ai.Npc.playerUsername} CheckForItemsInMap Failure NOTHING more grabbable on map");
                 context.cancelScavenging = true;
-            }
-
-            if (context.cancelScavenging)
-            {
-                CleanItemsToCheck(context);
-
-                if (ai.AreHandsFree())
-                {
-                    ai.TryPlayCantDoCommandVoiceAudio();
-                    ai.SetFallbackCommand(playVoice: false);
-                    return BehaviourTreeStatus.Success;
-                }
-
-                // return scavenged items to ship
-                context.TargetItem = null;
+                ai.TryPlayCantDoCommandVoiceAudio();
+                ai.SetCommandFeedback(EnumTempCommandFeedback.NoItemsLeftToGrab);
                 return BehaviourTreeStatus.Failure;
             }
 
+            // Check item
             randomIndex = indices[itemIndex];
-            //PluginLoggerHook.LogDebug?.Invoke($"-- {ai.Npc.playerUsername} CheckForItemsInMap begin CalculatePathToItem random index = {randomIndex}, itemIndex = {itemIndex} itemsToCheck.Count {itemsToCheck.Count}");
-            CalculatePathToItem(context, itemsToCheck[randomIndex]);
-
-            return BehaviourTreeStatus.Success;
+            GrabbableObject itemToGrab = itemsToCheck[indices[itemIndex++]];
+            if (context.HasTriedItem(itemToGrab))
+            {
+                Debug.Log($"-- {ai.Npc.playerUsername} CheckForItemsInMap HasTriedItem {itemToGrab.itemProperties.itemName}");
+                return BehaviourTreeStatus.Running;
+            }
+            else
+            {
+                context.SetDestination(item: itemToGrab);
+                Debug.Log($"-- {ai.Npc.playerUsername} CheckForItemsInMap new target item : {context.TargetItem!.itemProperties.itemName}");
+                return BehaviourTreeStatus.Success;
+            }
         }
 
         private void CleanItemsToCheck(BTContext context)
@@ -162,7 +103,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             itemIndex = 0;
             //Debug.Log($"vvvvvvvvvvvvvvv {context.InternAI.Npc.playerUsername} itemsToCheck.Clear() vvvvvvvvvvvvv \r\n {Environment.StackTrace}");
             itemsToCheck.Clear();
-            context.UpdateNbItemsToCheck(0);
         }
 
         private void CalculatePathToItem(BTContext context, GrabbableObject grabbableObject)
