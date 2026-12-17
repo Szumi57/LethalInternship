@@ -31,6 +31,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                         return BehaviourTreeStatus.Failure;
                     }
                     context.SetDestination(ShipInterestPoint.GetShipPoint(shipTransform));
+                    ai.SetCommandFeedback(EnumTempCommandFeedback.None);
 
                     break;
 
@@ -44,6 +45,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                         return BehaviourTreeStatus.Failure;
                     }
                     context.SetDestination(transform: InternManager.Instance.VehicleController.transform);
+                    ai.SetCommandFeedback(EnumTempCommandFeedback.None);
 
                     break;
 
@@ -64,6 +66,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                         break;
                     }
                     context.SetDestination(gatheringIP.Point);
+                    ai.SetCommandFeedback(EnumTempCommandFeedback.None);
 
                     break;
 
@@ -85,6 +88,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
                         currentDesk = desk;
                         context.SetDestination(pointOnDesk);
+                        ai.SetCommandFeedback(EnumTempCommandFeedback.None);
                     }
 
                     break;

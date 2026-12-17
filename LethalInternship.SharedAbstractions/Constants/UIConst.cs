@@ -141,6 +141,6 @@ namespace LethalInternship.SharedAbstractions.Constants
         public static string TOOLTIPBAR_NO_CRUISER = "No cruiser spawned !";
         public static string TOOLTIPBAR_NO_GATHERINGPOINT = "No gathering point set !";
         public static string TOOLTIPBAR_NO_INTERNS_TO_MANAGE = "Not managing any interns !";
-        public static string TOOLTIPBAR_NOT_IN_SPACE = "Not available in space.";
+        public static string TOOLTIPBAR_NOT_AVAILABLE = "You cannot use this command right now.";
     }
 }

@@ -146,7 +146,7 @@ namespace LethalInternship.Core.UI.CommandsControllers
                 bool vehicleAvailable = InternManager.Instance.VehicleController != null;
                 bool gatheringPointSet = InternManager.Instance.GatheringPoint != null;
 
-                bool restrictedLocation = sor.shipIsLeaving || !sor.shipHasLanded;
+                bool restrictedLocation = !sor.inShipPhase && (sor.shipIsLeaving || !sor.shipHasLanded);
 
                 bool inShipPhase = sor.inShipPhase;
                 bool sellingLocation = InternManager.Instance.CanSellInCurrentMoon();

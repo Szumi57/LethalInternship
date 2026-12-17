@@ -52,11 +52,12 @@ namespace LethalInternship.Core.UI.Rules
                 return new CommandUIResult(
                     visible: true,
                     interactable: false,
-                    UIConst.TOOLTIPBAR_NOT_IN_SPACE);
+                    UIConst.TOOLTIPBAR_NOT_AVAILABLE);
             }
 
             return new CommandUIResult(visible: true,
-                                       interactable: uiState.Interactable);
+                                       interactable: uiState.Interactable,
+                                       tooltip: UIConst.TOOLTIPBAR_NOT_AVAILABLE);
         }
     }
 }

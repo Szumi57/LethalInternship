@@ -1,4 +1,5 @@
-﻿using LethalInternship.Core.Managers;
+﻿using LethalInternship.Core.CommandsSystem;
+using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.Others;
 using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
@@ -96,11 +97,12 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
             if (this.gameObject != null && this.gameObject.activeSelf != result.Visible)
                 this.gameObject.SetActive(result.Visible);
 
-            bool settingUpPoint = CanSetUpGatheringPoint && !isGatheringPointSet;
+            bool managingInterns = IdentitySelectionService.Instance.HasSelectedInternValidToCommand();
             bool restrictedLocation = StartOfRound.Instance != null && (StartOfRound.Instance.inShipPhase
                                                                     || StartOfRound.Instance.shipIsLeaving
+                                                                    || !StartOfRound.Instance.shipHasLanded
                                                                     || InternManager.Instance.CanSellInCurrentMoon());
-            bool interactable = settingUpPoint && !restrictedLocation;
+            bool interactable = !restrictedLocation && (isGatheringPointSet ? managingInterns : CanSetUpGatheringPoint);
             if (DebugConst.ALLOW_COMMANDS_ALWAYS)
                 interactable = true;
 

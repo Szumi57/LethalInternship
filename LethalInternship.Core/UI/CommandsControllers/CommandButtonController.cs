@@ -94,7 +94,9 @@ namespace LethalInternship.Core.UI.CommandsControllers
             {
                 if (config.Mode == mode
                     && config.Layout == layout)
+                {
                     return config.State;
+                }
             }
 
             // Config not found
