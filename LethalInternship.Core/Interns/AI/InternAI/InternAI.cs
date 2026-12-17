@@ -485,7 +485,7 @@ namespace LethalInternship.Core.Interns.AI
         {
             if (DebugConst.SHOW_CONSOLE_DEBUG_BT)
             {
-                Debug.Log($"{Npc.playerUsername} Behaviour tree debug -------------------------------");
+                Debug.Log($"{Npc.playerUsername} Behaviour tree debug items:{GetNbHeldItems()}----------");
             }
             BTController.TickTree(AIIntervalTime);
 

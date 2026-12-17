@@ -23,9 +23,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         private const float LowSpeedNoPathThreshold = 0.7f;
         private const float LowSpeedDuration = 2f;
 
-        private float sqrHorizontalDistance;
-        private float sqrVerticalDistance;
-
         public BehaviourTreeStatus Action(BTContext context)
         {
             InternAI ai = context.InternAI;
@@ -75,13 +72,13 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
             // What type of destination ?
             bool reached;
+            Debug.Log($"context.DestinationTransform {context.DestinationTransform}:{(context.SelectedEntrance == null ? context.DestinationPos : context.SelectedEntrance.entrancePoint.position)}");
             if (context.SelectedEntrance != null)
             {
                 reached = false;
             }
             else
             {
-                Debug.Log($"context.DestinationTransform {context.DestinationTransform}");
                 if (context.CurrentEnemy != null
                      && context.CurrentEnemy.transform == context.DestinationTransform)
                 {
@@ -163,8 +160,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
         private bool IsPositionReached(InternAI ai, Vector3 currentPoint)
         {
-            sqrHorizontalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(1, 0, 1)).sqrMagnitude;
-            sqrVerticalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(0, 1, 0)).sqrMagnitude;
+            float sqrHorizontalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(1, 0, 1)).sqrMagnitude;
+            float sqrVerticalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(0, 1, 0)).sqrMagnitude;
             if (sqrHorizontalDistance < Const.DISTANCE_CLOSE_ENOUGH_HOR * Const.DISTANCE_CLOSE_ENOUGH_HOR
                 && sqrVerticalDistance < Const.DISTANCE_CLOSE_ENOUGH_VER * Const.DISTANCE_CLOSE_ENOUGH_VER)
             {
@@ -185,8 +182,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         private bool IsEnemyReached(InternAI ai, Transform enemyTransform)
         {
             float grabDist = ai.NpcController.Npc.grabDistance * PluginRuntimeProvider.Context.Config.InternSizeScale * 1.5f;
-            sqrHorizontalDistance = Vector3.Scale(enemyTransform.position - ai.transform.position, new Vector3(1f, 0, 1f)).sqrMagnitude;
-            sqrVerticalDistance = Vector3.Scale(enemyTransform.position - (ai.transform.position + new Vector3(0, 1.7f, 0)), new Vector3(0, 1f, 0)).sqrMagnitude;
+            float sqrHorizontalDistance = Vector3.Scale(enemyTransform.position - ai.transform.position, new Vector3(1f, 0, 1f)).sqrMagnitude;
+            float sqrVerticalDistance = Vector3.Scale(enemyTransform.position - (ai.transform.position + new Vector3(0, 1.7f, 0)), new Vector3(0, 1f, 0)).sqrMagnitude;
             if (sqrHorizontalDistance < grabDist * grabDist
                 && sqrVerticalDistance < grabDist * grabDist)
             {
@@ -205,8 +202,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 Debug.Log($"{ai.Npc.playerUsername} +stuckMultiplier:{grabHelper:F1} lowSpeedStartTime:{lowSpeedStartTime:F1}>0");
             }
             float grabDist = (ai.NpcController.Npc.grabDistance * PluginRuntimeProvider.Context.Config.InternSizeScale * 1.5f) + grabHelper;
-            sqrHorizontalDistance = Vector3.Scale(itemTransform.position - ai.transform.position, new Vector3(1f, 0, 1f)).sqrMagnitude;
-            sqrVerticalDistance = Vector3.Scale(itemTransform.position - (ai.transform.position + new Vector3(0, 1.7f, 0)), new Vector3(0, 1f, 0)).sqrMagnitude;
+            float sqrHorizontalDistance = Vector3.Scale(itemTransform.position - ai.transform.position, new Vector3(1f, 0, 1f)).sqrMagnitude;
+            float sqrVerticalDistance = Vector3.Scale(itemTransform.position - (ai.transform.position + new Vector3(0, 1.7f, 0)), new Vector3(0, 1f, 0)).sqrMagnitude;
             // Close enough to item for grabbing
             if (sqrHorizontalDistance < grabDist * grabDist
                 && sqrVerticalDistance < grabDist * grabDist)
@@ -230,8 +227,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             // Distance with cruiser (not with DJKPoint of cuiser)
             Vector3 internPos = new Vector3(ai.NpcController.Npc.transform.position.x, 0f, ai.NpcController.Npc.transform.position.z);
             Vector3 VehiclePos = new Vector3(vehicle.transform.position.x, 0f, vehicle.transform.position.z);
-            sqrHorizontalDistance = (internPos - VehiclePos).sqrMagnitude;
-            sqrVerticalDistance = 0f;
+            float sqrHorizontalDistance = (internPos - VehiclePos).sqrMagnitude;
             if (sqrHorizontalDistance < Const.DISTANCE_TO_CRUISER * Const.DISTANCE_TO_CRUISER)
             {
                 // Close enough
@@ -246,6 +242,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         {
             if (CanRun)
             {
+                float sqrHorizontalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(1, 0, 1)).sqrMagnitude;
+                float sqrVerticalDistance = Vector3.Scale(currentPoint - ai.transform.position, new Vector3(0, 1, 0)).sqrMagnitude;
                 if (sqrHorizontalDistance > Const.DISTANCE_START_RUNNING * Const.DISTANCE_START_RUNNING
                      || sqrVerticalDistance > 0.3f * 0.3f)
                 {
@@ -399,7 +397,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             if (lowSpeedStartTime < 0f)
             {
                 lowSpeedStartTime = Time.time;
-                Debug.Log($"++ lowSpeedStartTime {lowSpeedStartTime:F1}");
             }
 
             float elapsed = Time.time - lowSpeedStartTime;
