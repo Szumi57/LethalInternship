@@ -106,6 +106,9 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
             if (DebugConst.ALLOW_COMMANDS_ALWAYS)
                 interactable = true;
 
+            if (restrictedLocation)
+                result.Tooltip = UIConst.TOOLTIPBAR_NOT_AVAILABLE;
+
             this.tooltipMessageNotInteractable = result.Tooltip ?? string.Empty;
             isNotInteractable = !interactable;
             UpdateIconAndDesc();

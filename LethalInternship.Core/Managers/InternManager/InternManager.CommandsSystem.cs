@@ -15,12 +15,19 @@ namespace LethalInternship.Core.Managers
     {
         public void ExecuteOrder(Order order)
         {
-            var internsOwned = order.IdentitiesToOrder
-                                .Where(x => IdentityManager.Instance.IsIdentityValidToCommand(x))
-                                .Select(x => x.InternAI!);
-            foreach (IInternAI intern in internsOwned)
+            if (order.UseIdentities)
             {
-                intern.AssignOrder(order);
+                var internsOwned = order.IdentitiesToOrder
+                                    .Where(x => IdentityManager.Instance.IsIdentityValidToCommand(x))
+                                    .Select(x => x.InternAI!);
+                foreach (IInternAI intern in internsOwned)
+                {
+                    intern.AssignOrder(order);
+                }
+            }
+            else
+            {
+                order.ApplyTo(null!);
             }
         }
 

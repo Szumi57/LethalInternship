@@ -10,6 +10,8 @@ namespace LethalInternship.Core.UI.TooltipBar
 {
     public class TooltipBarUI : MonoBehaviour
     {
+        public static System.Action<bool>? OnHold = null!;
+
         public CanvasGroup CanvasGroup = null!;
         public TMP_Text Text = null!;
         public Image icon = null!;
@@ -149,13 +151,17 @@ namespace LethalInternship.Core.UI.TooltipBar
 
         public void StartHold(float duration, System.Action onComplete)
         {
+            OnHold?.Invoke(true);
             holdRoutine = StartCoroutine(HoldRoutine(duration, onComplete));
         }
 
         public void StopHold()
         {
             if (holdRoutine != null)
+            {
+                OnHold?.Invoke(false);
                 StopCoroutine(holdRoutine);
+            }
 
             holdFill.fillAmount = 0f;
             holdFill.transform.parent.gameObject.SetActive(false);

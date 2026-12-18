@@ -10,7 +10,7 @@ namespace LethalInternship.Core.CommandsSystem.Orders
         private IPointOfInterest newGatheringPoint;
 
         public SetGatheringPointOrder(IPointOfInterest newGatheringPoint, IReadOnlyList<IInternIdentity> identities)
-                : base(identities)
+                : base(identities, useIdentities: false)
         {
             this.newGatheringPoint = newGatheringPoint;
         }
