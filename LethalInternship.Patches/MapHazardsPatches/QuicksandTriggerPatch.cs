@@ -34,7 +34,8 @@ namespace LethalInternship.Patches.MapHazardsPatches
                 internAI = enemyAICollisionDetect.mainScript as IInternAI;
             }
 
-            if (internAI == null)
+            if (internAI == null
+                || internAI.NpcController == null)
             {
                 return;
             }

@@ -1186,18 +1186,18 @@ namespace LethalInternship.Core.Interns
             {
                 Npc.meshContainer.position = Vector3.Lerp(Npc.transform.position, Npc.transform.position - Vector3.up * 2.8f, instanceSOR.playerSinkingCurve.Evaluate(Npc.sinkingValue));
             }
-            else
-            {
-                Npc.meshContainer.position = Npc.transform.position;
-            }
+            //else
+            //{
+            //    Npc.meshContainer.position = Npc.transform.position;
+            //}
 
             if (Npc.isSinking && !Npc.inSpecialInteractAnimation && Npc.inAnimationWithEnemy == null)
             {
-                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue + Time.deltaTime * Npc.sinkingSpeedMultiplier, 0f, 1f);
+                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue + Time.deltaTime * Npc.sinkingSpeedMultiplier, 0f, 0.70f);
             }
             else
             {
-                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue - Time.deltaTime * 0.75f, 0f, 1f);
+                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue - Time.deltaTime * 0.75f, 0f, 0.70f);
             }
             if (Npc.sinkingValue > 0.73f || Npc.isUnderwater)
             {
@@ -1707,7 +1707,12 @@ namespace LethalInternship.Core.Interns
                         UpdatePositionForNewlyJoinedClient = false;
                         if (!Npc.playersManager.newGameIsLoading)
                         {
-                            InternAIController.SyncUpdateInternPosition(Npc.thisPlayerBody.localPosition, Npc.isInElevator, Npc.isInHangarShipRoom, Npc.isExhausted, IsTouchingGround);
+                            InternAIController.SyncUpdateInternPosition(Npc.thisPlayerBody.localPosition,
+                                                                        meshPos: npc.meshContainer.transform.position,
+                                                                        inElevator: Npc.isInElevator,
+                                                                        inShipRoom: Npc.isInHangarShipRoom,
+                                                                        Npc.isExhausted,
+                                                                        IsTouchingGround);
                             Npc.serverPlayerPosition = Npc.transform.localPosition;
                             Npc.oldPlayerPosition = Npc.serverPlayerPosition;
                         }
@@ -2341,44 +2346,85 @@ namespace LethalInternship.Core.Interns
             {
                 return;
             }
-            if (Npc.underwaterCollider != null
-                && Npc.underwaterCollider.bounds.Contains(Npc.gameplayCamera.transform.position))
+
+            if (Npc.sinkingValue <= 0) // Not in sinking state
             {
-                setFaceUnderwater = true;
-                Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
-                drowningTimer -= Time.deltaTime / 10f;
-                if (drowningTimer < 0f)
+                if (Npc.underwaterCollider != null)
                 {
-                    setFaceUnderwater = false;
-                    drowningTimer = 1f;
-                    PluginLoggerHook.LogDebug?.Invoke($"SyncKillIntern from drowning for LOCAL client #{Npc.NetworkManager.LocalClientId}, intern object: Intern #{Npc.playerClientId}");
-                    Npc.KillPlayer(Vector3.zero, spawnBody: true, CauseOfDeath.Drowning, 0, default);
+                    Bounds waterBounds = Npc.underwaterCollider.bounds;
+                    float waterSurfaceY = waterBounds.max.y;
+                    float headY = Npc.gameplayCamera.transform.position.y + (Npc.transform.position.y - Npc.meshContainer.position.y);
+
+                    // hysteresis
+                    if (!Npc.isUnderwater
+                        && waterBounds.Contains(Npc.gameplayCamera.transform.position))
+                        Npc.isUnderwater = true;
+
+                    if (Npc.isUnderwater
+                        && headY > waterSurfaceY + 0.3f)
+                        Npc.isUnderwater = false;
+
+                    // Keep head over water
+                    if (Npc.isUnderwater)
+                    {
+                        float headOffset = 0.23f;
+                        float sinking = Mathf.Max(0f, waterSurfaceY - headY + headOffset);
+                        Vector3 targetPosition = Npc.transform.position + Vector3.up * sinking;
+
+                        Npc.meshContainer.position = Vector3.Lerp(
+                            Npc.meshContainer.position,
+                            targetPosition,
+                            Time.deltaTime * 3f);
+                    }
+                    else
+                    {
+                        Npc.meshContainer.position = Vector3.Lerp(
+                            Npc.meshContainer.position,
+                            Npc.transform.position,
+                            Time.deltaTime * 3f);
+                    }
                 }
-            }
-            else
-            {
-                setFaceUnderwater = false;
-                Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 1f, 4f * Time.deltaTime);
-                drowningTimer = Mathf.Clamp(drowningTimer + Time.deltaTime, 0.1f, 1f);
             }
 
-            syncUnderwaterInterval -= Time.deltaTime;
-            if (syncUnderwaterInterval <= 0f)
-            {
-                syncUnderwaterInterval = 0.5f;
-                if (setFaceUnderwater && !Npc.isUnderwater)
-                {
-                    Npc.isUnderwater = true;
-                    InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
-                    return;
-                }
-                else if (!setFaceUnderwater && Npc.isUnderwater)
-                {
-                    Npc.isUnderwater = false;
-                    InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
-                    return;
-                }
-            }
+            // No drowning
+            //if (Npc.underwaterCollider != null
+            //    && Npc.underwaterCollider.bounds.Contains(Npc.gameplayCamera.transform.position))
+            //{
+            //    setFaceUnderwater = true;
+            //    Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
+            //    drowningTimer -= Time.deltaTime / 10f;
+            //    if (drowningTimer < 0f)
+            //    {
+            //        setFaceUnderwater = false;
+            //        drowningTimer = 1f;
+            //        PluginLoggerHook.LogDebug?.Invoke($"SyncKillIntern from drowning for LOCAL client #{Npc.NetworkManager.LocalClientId}, intern object: Intern #{Npc.playerClientId}");
+            //        Npc.KillPlayer(Vector3.zero, spawnBody: true, CauseOfDeath.Drowning, 0, default);
+            //    }
+            //}
+            //else
+            //{
+            //    setFaceUnderwater = false;
+            //    Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 1f, 4f * Time.deltaTime);
+            //    drowningTimer = Mathf.Clamp(drowningTimer + Time.deltaTime, 0.1f, 1f);
+            //}
+
+            //syncUnderwaterInterval -= Time.deltaTime;
+            //if (syncUnderwaterInterval <= 0f)
+            //{
+            //    syncUnderwaterInterval = 0.5f;
+            //    if (setFaceUnderwater && !Npc.isUnderwater)
+            //    {
+            //        Npc.isUnderwater = true;
+            //        InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
+            //        return;
+            //    }
+            //    else if (!setFaceUnderwater && Npc.isUnderwater)
+            //    {
+            //        Npc.isUnderwater = false;
+            //        InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
+            //        return;
+            //    }
+            //}
         }
 
         /// <summary>

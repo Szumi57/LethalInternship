@@ -426,7 +426,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 DrawUtil.DrawLine(
                     ai.LineRendererUtil.GetLineRenderer(),
                     currentPoint,
-                    currentPoint + new Vector3(0, 5f, 0),
+                    currentPoint + new Vector3(0, 1f, 0),
                     Color.magenta);
 
                 if (i < corners.Length - 1)

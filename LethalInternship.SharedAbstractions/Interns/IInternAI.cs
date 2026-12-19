@@ -111,7 +111,12 @@ namespace LethalInternship.SharedAbstractions.Interns
         void SyncDisableJetpackMode();
         void UpdateInternAnimationServerRpc(int animationState, float animationSpeed);
         void SyncUpdateInternRotationAndLook(string stateIndicator, Vector3 direction, int intEnumObjectsLookingAt, Vector3 playerEyeToLookAt, Vector3 positionToLookAt);
-        void SyncUpdateInternPosition(Vector3 newPos, bool inElevator, bool inShipRoom, bool exhausted, bool isPlayerGrounded);
+        void SyncUpdateInternPosition(Vector3 newPos,
+                                      Vector3 meshPos,
+                                      bool inElevator,
+                                      bool inShipRoom,
+                                      bool exhausted,
+                                      bool isPlayerGrounded);
         void SyncSetFaceUnderwaterServerRpc(bool isUnderwater);
         string GetSizedBillboardStateIndicator();
         void HealthRegen();
