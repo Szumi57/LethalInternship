@@ -14,9 +14,9 @@ namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
             float fov = Const.INTERN_FOV;
             int proximityAwareness = ai.isOutside ? Const.PROXIMITY_AWARENESS_OUTSIDE : Const.PROXIMITY_AWARENESS_INSIDE;
 
+            // Enemies
             EnemyAI? tooCloseEnemy = null;
             float sqrDistTooCloseEnemy = float.MaxValue;
-
             foreach (EnemyAI enemy in context.ClosestEnemies)
             {
                 if (enemy == null
@@ -85,8 +85,21 @@ namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
                     }
                 }
             }
-
             context.CurrentEnemy = tooCloseEnemy;
+
+            // Turrets
+            if (context.TurretWithLOS != null)
+            {
+                if (context.TurretWithLOS.targetPlayerWithRotation != ai.Npc)
+                {
+                    context.SetTurretDanger(turret: null);
+                }
+                else
+                {
+                    return true;// Turret danger
+                }
+            }
+
             return context.CurrentEnemy != null;
         }
     }

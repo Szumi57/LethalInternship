@@ -275,6 +275,8 @@ namespace LethalInternship.Core.UI.InternBlocks
 
         private void Tooltipbar_OnHold(bool holding)
         {
+            if (!isStateValid) return;
+
             if (holding)
                 StartHover();
             else

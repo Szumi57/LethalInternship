@@ -18,47 +18,62 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         {
             InternAI ai = context.InternAI;
 
-            if (context.CurrentEnemy == null)
+            float dangerDist;
+            Vector3 dangerPos;
+            // Turrets
+            if (context.CurrentEnemy == null
+                && context.TurretWithLOS != null)
             {
-                PluginLoggerHook.LogError?.Invoke("FleeFromEnemy Action, CurrentEnemy is null");
-                return BehaviourTreeStatus.Failure;
+                dangerDist = 30f;
+                dangerPos = context.TurretWithLOS.transform.position;
             }
-
-            float? fearRange = ai.GetFearRangeForEnemies(context.CurrentEnemy);
-            if (!fearRange.HasValue)
+            else
             {
-                PluginLoggerHook.LogDebug?.Invoke($"FleeFromEnemy fearRange is null, ignoring enemy \"{context.CurrentEnemy.enemyType.enemyName}\"");
-                return BehaviourTreeStatus.Success;
-            }
+                // Enemies
+                if (context.CurrentEnemy == null)
+                {
+                    PluginLoggerHook.LogError?.Invoke("FleeFromEnemy Action, CurrentEnemy is null");
+                    return BehaviourTreeStatus.Failure;
+                }
 
-            // Check to see if the intern can see the enemy, or enemy has line of sight to intern
-            float sqrDistanceToEnemy = (ai.NpcController.Npc.transform.position - context.CurrentEnemy.transform.position).sqrMagnitude;
-            if (Physics.Linecast(context.CurrentEnemy.transform.position, ai.NpcController.Npc.gameplayCamera.transform.position,
-                                 StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore))
-            {
-                // If line of sight broke
-                // and the intern is far enough when the enemy can not see him
-                //Debug.Log($"No Linecast DistanceToEnemy {Mathf.Sqrt(sqrDistanceToEnemy)} <? {Const.DISTANCE_FLEEING_NO_LOS}");
-                if (sqrDistanceToEnemy > Const.DISTANCE_FLEEING_NO_LOS * Const.DISTANCE_FLEEING_NO_LOS)
+                float? fearRange = ai.GetFearRangeForEnemies(context.CurrentEnemy);
+                if (!fearRange.HasValue)
+                {
+                    PluginLoggerHook.LogDebug?.Invoke($"FleeFromEnemy fearRange is null, ignoring enemy \"{context.CurrentEnemy.enemyType.enemyName}\"");
+                    return BehaviourTreeStatus.Success;
+                }
+
+                // Check to see if the intern can see the enemy, or enemy has line of sight to intern
+                float sqrDistanceToEnemy = (ai.NpcController.Npc.transform.position - context.CurrentEnemy.transform.position).sqrMagnitude;
+                if (Physics.Linecast(context.CurrentEnemy.transform.position, ai.NpcController.Npc.gameplayCamera.transform.position,
+                                     StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore))
+                {
+                    // If line of sight broke
+                    // and the intern is far enough when the enemy can not see him
+                    //Debug.Log($"No Linecast DistanceToEnemy {Mathf.Sqrt(sqrDistanceToEnemy)} <? {Const.DISTANCE_FLEEING_NO_LOS}");
+                    if (sqrDistanceToEnemy > Const.DISTANCE_FLEEING_NO_LOS * Const.DISTANCE_FLEEING_NO_LOS)
+                    {
+                        return BehaviourTreeStatus.Success;
+                    }
+                }
+                // Enemy still has line of sight of intern
+
+                // Far enough from enemy
+                if (sqrDistanceToEnemy > fearRange * fearRange)
                 {
                     return BehaviourTreeStatus.Success;
                 }
+                // Enemy still too close
+                dangerDist = fearRange.Value;
+                dangerPos = context.CurrentEnemy.transform.position;
             }
-            // Enemy still has line of sight of intern
-
-            // Far enough from enemy
-            if (sqrDistanceToEnemy > fearRange * fearRange)
-            {
-                return BehaviourTreeStatus.Success;
-            }
-            // Enemy still too close
 
             if (Time.time > nextFleeUpdateTime)
             {
                 nextFleeUpdateTime = Time.time + fleeRepathInterval;
 
                 // Search for node to flee to
-                UpdateNodeToFleeTo(context, fearRange.Value);
+                UpdateNodeToFleeTo(context, dangerPos, dangerDist);
             }
 
             // Sprint of course
@@ -92,14 +107,14 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             });
         }
 
-        private void UpdateNodeToFleeTo(BTContext context, float fearRange)
+        private void UpdateNodeToFleeTo(BTContext context,
+                                        Vector3 posToFlee,
+                                        float fearRange)
         {
             InternAI ai = context.InternAI;
 
             Vector3 npcPos = ai.Npc.transform.position;
-            Vector3 enemyPos = context.CurrentEnemy!.transform.position;
-
-            Vector3 baseDir = (npcPos - enemyPos).normalized;
+            Vector3 baseDir = (npcPos - posToFlee).normalized;
 
             Vector3[] dirs =
             {

@@ -14,6 +14,7 @@ namespace LethalInternship.Core.Interns.AI.BT
 
         public HashSet<EnemyAI> ClosestEnemies { get; set; } = null!;
         public EnemyAI? CurrentEnemy;
+        public Turret? TurretWithLOS { get; private set; }
 
         private Transform? _destinationTransform;
         private Vector3 _destinationPosition;
@@ -36,6 +37,11 @@ namespace LethalInternship.Core.Interns.AI.BT
         public BTContext()
         {
             InternManager.Instance.OnShipLanding += ShipIsLanding;
+        }
+
+        public void SetTurretDanger(Turret? turret)
+        {
+            TurretWithLOS = turret;
         }
 
         private void ShipIsLanding()

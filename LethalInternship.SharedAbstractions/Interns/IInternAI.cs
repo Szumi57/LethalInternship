@@ -158,7 +158,8 @@ namespace LethalInternship.SharedAbstractions.Interns
 
         // RadMech
         void SyncSetTargetToThreatServerRpc(NetworkObjectReference radMechNOR, Vector3 lastSeenPos);
-
+        // Turret
+        void SetTurretDanger(Turret turret);
         bool IsTalking();
     }
 }

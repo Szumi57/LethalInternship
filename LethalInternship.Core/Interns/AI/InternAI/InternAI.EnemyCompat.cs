@@ -103,5 +103,14 @@ namespace LethalInternship.Core.Interns.AI
         }
 
         #endregion
+
+        #region Turret
+
+        public void SetTurretDanger(Turret turret)
+        {
+            BTController.BTContext.SetTurretDanger(turret);
+        }
+
+        #endregion
     }
 }

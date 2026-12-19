@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using UnityEngine;
 
 namespace LethalInternship.Patches.MapHazardsPatches
 {
@@ -125,6 +126,24 @@ namespace LethalInternship.Patches.MapHazardsPatches
             }
 
             return null;
+        }
+
+        [HarmonyPatch("TurnTowardsTargetIfHasLOS")]
+        [HarmonyPostfix]
+        static void TurnTowardsTargetIfHasLOS_PostFix(Turret __instance, bool ___hasLineOfSight)
+        {
+            if (___hasLineOfSight
+                && __instance.targetPlayerWithRotation != null)
+            {
+                Debug.Log($"-----> looking at {__instance.targetPlayerWithRotation.playerUsername}");
+                IInternAI? internAI = InternManagerProvider.Instance.GetInternAI((int)__instance.targetPlayerWithRotation.playerClientId);
+                if (internAI == null)
+                {
+                    // Player not intern
+                    return;
+                }
+                internAI.SetTurretDanger(__instance);
+            }
         }
     }
 }
