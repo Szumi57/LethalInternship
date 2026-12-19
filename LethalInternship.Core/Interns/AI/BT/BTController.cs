@@ -194,8 +194,8 @@ namespace LethalInternship.Core.Interns.AI.BT
 
                             .Sequence("Command go to position")
                                 .Condition("<isCommand GoToPosition>", t => conditions["IsCommandGoToPosition"].Condition(BTContext))
+                                .Splice(CreateSubTreeGoToPosition())
                                 .Selector("Go to position")
-                                    .Splice(CreateSubTreeGoToPosition())
                                     .Sequence("Drop item if in ship")
                                         .Condition("<HasItemAndInShip>", t => conditions["HasItemAndInShip"].Condition(BTContext))
                                         .Do("DropAllItems", t => actions["DropAllItems"].Action(BTContext))
@@ -211,7 +211,9 @@ namespace LethalInternship.Core.Interns.AI.BT
 
                             .Sequence("Command GoFetchItem")
                                 .Condition("<isCommand GoFetchItem>", t => conditions["IsCommandGoFetchItem"].Condition(BTContext))
-                                .Splice(CreateSubTreeGoFetchItem())
+                                .Condition("<AreFreeSlotsAvailable>", t => conditions["AreFreeSlotsAvailable"].Condition(BTContext))
+                                .Splice(CreateSubTreeGoToPosition(action: "GrabItemBehavior"))
+                                .Do("SetFallbackCommand", t => actions["SetFallbackCommand"].Action(BTContext)) // GoFetchItem is a command so we need to reset it
                             .End()
 
                             .Sequence("Command drop items to position")
@@ -223,6 +225,7 @@ namespace LethalInternship.Core.Interns.AI.BT
                                 .Condition("<AreFreeSlotsAvailable>", t => conditions["AreFreeSlotsAvailable"].Condition(BTContext))
                                 .Do("CheckForItemsInRange", t => actions["CheckForItemsInRange"].Action(BTContext))
                                 .Splice(CreateSubTreeGoToPosition(action: "GrabItemBehavior"))
+                            // here it's not a command so no need to reset it
                             .End()
 
                             .Sequence("Command follow player")
@@ -371,17 +374,6 @@ namespace LethalInternship.Core.Interns.AI.BT
                                 .Do("SetReturnDestination", t => actions["SetReturnDestination"].Action(BTContext))
                                 .Splice(CreateSubTreeGoToPosition(action: "DropAllItems"))
                             .End()
-                        .End()
-                        .Build();
-        }
-
-        private IBehaviourTreeNode CreateSubTreeGoFetchItem()
-        {
-            var builder = new BehaviourTreeBuilder();
-            return builder
-                        .Sequence("Go fetch if hands free")
-                            .Condition("<AreFreeSlotsAvailable>", t => conditions["AreFreeSlotsAvailable"].Condition(BTContext))
-                            .Splice(CreateSubTreeGoToPosition(action: "GrabItemBehavior"))
                         .End()
                         .Build();
         }

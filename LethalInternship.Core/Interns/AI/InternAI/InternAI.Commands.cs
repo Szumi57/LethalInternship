@@ -1,4 +1,5 @@
 ﻿using LethalInternship.Core.Interns.AI.BT;
+using LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints;
 using LethalInternship.Core.Managers;
 using LethalInternship.SharedAbstractions.CommandsSystem;
 using LethalInternship.SharedAbstractions.Enums;
@@ -116,6 +117,7 @@ namespace LethalInternship.Core.Interns.AI
             {
                 SetCommand(EnumCommandTypes.GoFetchItem, EnumVoicesState.OrderedToGoThere);
                 BTController.BTContext.SetDestination(item: itemToFetch);
+                BTController.BTContext.ForcePickup = true;
             }
         }
 
@@ -147,8 +149,7 @@ namespace LethalInternship.Core.Interns.AI
             // SetCommand DropAllItemsToShip
             SetCommand(EnumCommandTypes.DropAllItemsToShip, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-            IPointOfInterest pointOfInterest = InternManager.Instance.GetPointOfInterestOrNewShipPoint(shipTransform);
-            BTController.BTContext.SetDestination(transform: shipTransform);
+            BTController.BTContext.SetDestination(position: ShipInterestPoint.GetShipPoint(shipTransform));
         }
         public void SetCommandToDropToGatheringPoint()
         {
