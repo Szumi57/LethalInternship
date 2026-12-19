@@ -56,6 +56,49 @@ namespace LethalInternship.Patches.EnemiesPatches
             return codes.AsEnumerable();
         }
 
+        [HarmonyPatch("DoAIInterval")]
+        [HarmonyTranspiler]
+        public static IEnumerable<CodeInstruction> DoAIInterval_Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+        {
+            var startIndex = -1;
+            var codes = new List<CodeInstruction>(instructions);
+
+            // ----------------------------------------------------------------------
+            for (var i = 0; i < codes.Count - 3; i++)
+            {
+                if (codes[i].ToString().StartsWith("call static GameNetworkManager GameNetworkManager::get_Instance()") // 86
+                    && codes[i + 1].ToString().StartsWith("ldfld GameNetcodeStuff.PlayerControllerB GameNetworkManager::localPlayerController") // 87
+                    && codes[i + 3].ToString().StartsWith("ldfld GameNetcodeStuff.PlayerControllerB EnemyAI::targetPlayer")) // 89
+                {
+                    startIndex = i;
+                    break;
+                }
+            }
+            if (startIndex > -1)
+            {
+                CodeInstruction gameNetworkManagerInstance = new CodeInstruction(codes[startIndex]);
+                gameNetworkManagerInstance.labels.Clear();
+                List<CodeInstruction> codesToAdd = new List<CodeInstruction>
+                {
+                    new CodeInstruction(OpCodes.Ldarg_0),
+                    new CodeInstruction(codes[startIndex + 3]),
+                    new CodeInstruction(OpCodes.Call, PatchesUtil.IsPlayerInternMethod),
+                    new CodeInstruction(OpCodes.Brtrue, codes[startIndex + 7].labels[0]), // 93
+                    gameNetworkManagerInstance,
+                };
+                codes[startIndex].opcode = OpCodes.Nop;
+                codes[startIndex].operand = null;
+                codes.InsertRange(startIndex + 1, codesToAdd);
+                startIndex = -1;
+            }
+            else
+            {
+                PluginLoggerHook.LogError?.Invoke($"LethalInternship.Patches.EnemiesPatches.ButlerEnemyAIPatch.DoAIInterval_Transpiler could not ignore if localPlayer");
+            }
+
+            return codes.AsEnumerable();
+        }
+
         /// <summary>
         /// Initiate correctly to account for the number of players and interns
         /// </summary>
