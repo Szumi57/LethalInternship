@@ -54,7 +54,12 @@ namespace LethalInternship.Core.Interns.AI
 
             SetCommand(newCommand.Value, playVoice ? EnumVoicesState.OrderedToGoThere : EnumVoicesState.None);
             BTController.BTContext.ResetTriedDoors();
-            BTController.BTContext.SetDestination(position: pointOfInterest.GetPoint());
+
+            Transform? poiWithTransform = pointOfInterest.GetTransform();
+            if (poiWithTransform == null)
+                BTController.BTContext.SetDestination(position: pointOfInterest.GetPoint());
+            else
+                BTController.BTContext.SetDestination(transform: poiWithTransform);
         }
 
         public void SetFallbackCommand(bool playVoice = true)
@@ -84,8 +89,13 @@ namespace LethalInternship.Core.Interns.AI
         {
             if (this.targetPlayer == null)
             {
-                PluginLoggerHook.LogWarning?.Invoke($"{Npc.playerUsername} no target player assigned, wait for someone to manage this intern before giving commands.");
-                return;
+                if ((StartOfRound.Instance.localPlayerController.transform.position - this.Npc.transform.position).sqrMagnitude < 100f)
+                    this.targetPlayer = StartOfRound.Instance.localPlayerController;
+                else
+                {
+                    PluginLoggerHook.LogWarning?.Invoke($"{Npc.playerUsername} no target player assigned, wait for someone to manage this intern before giving commands.");
+                    return;
+                }
             }
 
             //Debug.Log($"{Npc.playerUsername} SetCommandToFollowPlayer {Environment.StackTrace}");
@@ -98,7 +108,7 @@ namespace LethalInternship.Core.Interns.AI
         {
             SetCommand(scavengingTo, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-            BTController.BTContext.ResetCheckedLists();
+            BTController.BTContext.ResetScavengingContext();
             BTController.BTContext.ResetTargetItem();
         }
 

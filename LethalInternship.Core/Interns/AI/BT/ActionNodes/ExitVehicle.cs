@@ -14,9 +14,16 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         {
             InternAI ai = context.InternAI;
 
-            if (!ai.NpcController.IsControllerInCruiser // already exited
+            if (!ai.NpcController.IsControllerInCruiser) // already exited
+            {
+                return BehaviourTreeStatus.Failure;
+            }
+
+            if (ai.CurrentCommand == EnumCommandTypes.GoToVehicle
                 || ai.CurrentCommand == EnumCommandTypes.ScavengingToCruiser
-                || ai.CurrentCommand == EnumCommandTypes.DropAllItemsInCruiser) // need to stay in
+                || ai.CurrentCommand == EnumCommandTypes.DropAllItemsInCruiser
+                || (ai.CurrentCommand == EnumCommandTypes.UnloadCruiser && context.TargetItem != null)
+                || (ai.CurrentCommand == EnumCommandTypes.FollowPlayer && ai.targetPlayer.inVehicleAnimation)) // need to stay in
             {
                 return BehaviourTreeStatus.Failure;
             }

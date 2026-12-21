@@ -1,6 +1,5 @@
 ﻿using GameNetcodeStuff;
 using LethalInternship.SharedAbstractions.CommandsSystem;
-using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Events;
 using LethalInternship.SharedAbstractions.Hooks.ModelReplacementAPIHooks;
 using LethalInternship.SharedAbstractions.Hooks.MoreCompanyHooks;
@@ -21,21 +20,16 @@ namespace LethalInternship.Core.Managers
     /// Manager responsible for spawning, initializing, managing interns and synchronize clients.
     /// </summary>
     /// <remarks>
-    /// For spawning interns, the managers resize the <c>allPlayerScripts</c>, <c>allPlayerObjects</c> by adding the number of interns max 
-    /// from <see cref="Const.INTERN_AVAILABLE_MAX"><c>Const.INTERN_AVAILABLE_MAX</c></see>.<br/>
-    /// An intern is a <c>PlayerControllerB</c> with an <c>InternAI</c>, both attached to the <c>GameObject</c> of the playerController.<br/>
-    /// So the manager instantiate new playerControllers (body) and spawn on server new AI (brain) and link them together.<br/>
+    /// An intern is a <c>PlayerControllerB</c> with an <c>InternAI</c>
     /// Other methods in class can retrieve the brain from the body index and vice versa with the use of arrays.<br/>
     /// <br/>
     /// Important points:<br/>
-    /// The <c>PlayerControllerB</c> instantiated for interns do not spawn on server, they are synchronized in each client.<br/>
-    /// This means that the <c>PlayerControllerB</c> of an intern is never owned, only the <c>InternAI</c> associated is.<br/>
     /// The patches for the original game code need to always look for an <c>InternAI</c> associated with <c>PlayerControllerB</c> they encounter.<br/>
-    /// Typically, everything that happens to the player owner of his body (real player), should function the same to the body of an intern owned by this player,
+    /// Everything that happens to the player owner of his body (real player), should function the same to the body of an intern owned by this player,
     /// the local player.<br/>
     /// <br/>
     /// Note: To be compatible with MoreCompany, the manager need to keep reference of the number of "real" players initialize by the game and the mod (MoreCompany)
-    /// Typically 4 (base game) + 28 (default from MoreCompany)<br/>
+    /// Ex: 4 (base game) + 28 (default from MoreCompany)<br/>
     /// MoreCompany resize arrays in the same way, after each scene load, so quite a number of time, the manager execute after MoreCompany and resize the arrays to the
     /// right size : 4 + 28 + 16 (default for LethalInternship)<br/>
     /// </remarks>

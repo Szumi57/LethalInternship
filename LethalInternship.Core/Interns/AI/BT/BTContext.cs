@@ -23,8 +23,8 @@ namespace LethalInternship.Core.Interns.AI.BT
 
         // Items
         public GrabbableObject? TargetItem { get; private set; }
-        public bool cancelScavenging;
         public bool ForcePickup = false;
+        public bool NewScavenging { get; set; }
 
         // No use for now, target always known
         public Vector3? TargetLastKnownPosition;
@@ -47,13 +47,14 @@ namespace LethalInternship.Core.Interns.AI.BT
         private void ShipIsLanding()
         {
             Debug.Log("!!!!!!!!!!!!!!!!!!!!! ShipIsLanding()");
-            ResetCheckedLists();
+            ResetScavengingContext();
         }
 
-        public void ResetCheckedLists()
+        public void ResetScavengingContext()
         {
             ResetTriedDoors();
             ResetTriedItems();
+            NewScavenging = true;
         }
 
         public void SetDestination(Transform transform)

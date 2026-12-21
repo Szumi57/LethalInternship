@@ -47,23 +47,32 @@ namespace LethalInternship.Core.Interns.AI
             destination = position;
         }
 
+        private Vector3 lastRequestedDestination;
+        private const float DestinationThreshold = 0.5f;
         /// <summary>
         /// Try to set the destination on the agent
         /// </summary>
-        public bool UpdateDestinationToAgent()
+        public bool UpdateDestinationToAgent(Vector3 newDest)
         {
-            if (IsAgentInValidState()
-                && agent.destination != base.destination)
+            if (!IsAgentInValidState())
+                return false;
+
+            if ((newDest - lastRequestedDestination).sqrMagnitude < DestinationThreshold * DestinationThreshold)
+                return true;
+
+            if (agent.SetDestination(newDest))
             {
-                return agent.SetDestination(destination);
+                lastRequestedDestination = newDest;
+                return true;
             }
+
             return false;
         }
 
         public void OrderAgentAndBodyMoveToDestination()
         {
             NpcController.OrderToMove();
-            UpdateDestinationToAgent();
+            UpdateDestinationToAgent(base.destination);
         }
 
         public void StopMoving()

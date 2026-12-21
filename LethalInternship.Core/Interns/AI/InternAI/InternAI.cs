@@ -606,11 +606,7 @@ namespace LethalInternship.Core.Interns.AI
                 }
                 else if (StateControllerMovement == EnumStateControllerMovement.FollowAgent)
                 {
-                    Vector3 aiPosition = transform.position;
-                    NpcController.Npc.transform.position = new Vector3(x,
-                                                                       aiPosition.y,
-                                                                       z);
-                    transform.position = aiPosition;
+                    NpcController.Npc.transform.position = transform.position;
                     NpcController.Npc.ResetFallGravity();
                 }
 

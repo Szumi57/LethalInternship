@@ -7,6 +7,7 @@ namespace LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints
 {
     public class ShipInterestPoint : InterestPointBase
     {
+        public override Transform? Transform => null;
         public override Vector3 Point => GetShipPoint(hangarShipTransform);
 
         public Transform HangarShipTransform => hangarShipTransform;

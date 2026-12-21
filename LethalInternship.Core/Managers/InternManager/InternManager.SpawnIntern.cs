@@ -364,8 +364,7 @@ namespace LethalInternship.Core.Managers
             internAI.RagdollInternBody = new RagdollInternBody(ragdollBody);
 
             // Plug ai on intern body
-            if (this.IsServer)
-                internAI.transform.SetParent(objectParent.transform);
+            internAI.transform.position = internController.transform.position;
 
             objectParent.SetActive(true);
 

@@ -1,5 +1,6 @@
 ﻿using LethalInternship.Core.BehaviorTree;
 using LethalInternship.Core.Interns.AI.Items;
+using LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints;
 using LethalInternship.Core.Managers;
 using LethalInternship.Core.Utils;
 using LethalInternship.SharedAbstractions.Constants;
@@ -20,7 +21,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
         private float lowSpeedStartTime = -1f;
         private const float LowSpeedThreshold = 0.1f;
-        private const float LowSpeedNoPathThreshold = 0.7f;
+        private const float LowSpeedNoPathThreshold = 1.3f;
         private const float LowSpeedDuration = 2f;
 
         public BehaviourTreeStatus Action(BTContext context)
@@ -71,32 +72,40 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 DrawAgentPath(ai);
 
             // What type of destination ?
+            bool isEnemy = context.SelectedEntrance == null
+                            && context.CurrentEnemy != null
+                            && context.CurrentEnemy.transform == context.DestinationTransform;
+            bool isItem = context.SelectedEntrance == null
+                            && context.TargetItem != null
+                            && context.TargetItem.transform == context.DestinationTransform;
+            bool isCruiser = context.SelectedEntrance == null
+                            && InternManager.Instance.VehicleController != null
+                            && IsTransformCruiser(
+                                context.DestinationTransform,
+                                InternManager.Instance.VehicleController);
+
+            Debug.Log($"{ai.Npc.playerUsername} isPos={!isEnemy && !isItem && !isCruiser}, DestTransform ({context.DestinationTransform?.name}), s={ai.NpcController.Speed:F1}");
             bool reached;
-            Debug.Log($"context.DestinationTransform {context.DestinationTransform}:{(context.SelectedEntrance == null ? context.DestinationPos : context.SelectedEntrance.entrancePoint.position)}");
             if (context.SelectedEntrance != null)
             {
                 reached = false;
             }
             else
             {
-                if (context.CurrentEnemy != null
-                     && context.CurrentEnemy.transform == context.DestinationTransform)
+                if (isEnemy)
                 {
-                    reached = IsEnemyReached(ai, context.DestinationTransform);
+                    reached = IsEnemyReached(ai, context.DestinationTransform!);
                 }
-                else if (context.TargetItem != null
-                        && context.TargetItem.transform == context.DestinationTransform)
+                else if (isItem)
                 {
-                    reached = IsItemReached(ai, context.DestinationTransform);
+                    reached = IsItemReached(ai, context.DestinationTransform!);
                 }
-                else if (InternManager.Instance.VehicleController != null
-                            && IsTransformCruiser(context.DestinationTransform, InternManager.Instance.VehicleController))
+                else if (isCruiser)
                 {
-                    reached = IsCruiserReached(ai, InternManager.Instance.VehicleController);
-                    if (reached
-                        && !ai.NpcController.IsControllerInCruiser)
+                    reached = IsCruiserReached(ai, InternManager.Instance.VehicleController!);
+                    if (reached && !ai.NpcController.IsControllerInCruiser)
                     {
-                        ai.EnterCruiser(InternManager.Instance.VehicleController);
+                        ai.EnterCruiser(InternManager.Instance.VehicleController!);
                     }
                 }
                 else
@@ -105,52 +114,52 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 }
             }
 
-            // Go to position
+            // Reached ?
             if (reached)
             {
                 lowSpeedStartTime = -1f;
                 return BehaviourTreeStatus.Success;
             }
+
+            // Move
+            if (isEnemy)
+            {
+                // Move to enemy
+                MoveAgressivelyToEnemy(ai, context.DestinationTransform!);
+            }
+            else if (isCruiser)
+            {
+                // Move to cruiser
+                MoveToPosition(ai, VehicleInterestPoint.GetReachableAgentPoint(ai.agent.transform.position, InternManager.Instance.VehicleController!));
+            }
             else
             {
-                if (context.SelectedEntrance == null
-                    && context.CurrentEnemy != null
-                    && context.CurrentEnemy.transform == context.DestinationTransform)
-                {
-                    // Move to enemy
-                    MoveAgressivelyToEnemy(ai, context.DestinationTransform);
-                }
-                else
-                {
-                    // Move simple
-                    MoveToPosition(ai, context.SelectedEntrance == null ? context.DestinationPos : context.SelectedEntrance.entrancePoint.position);
-                }
+                // Move simple
+                MoveToPosition(ai, context.SelectedEntrance == null ? context.DestinationPos : context.SelectedEntrance.entrancePoint.position);
+            }
 
-                // Stuck ?
-                if (IsMovingTooSlowly(ai))
+            // Stuck ?
+            if (IsMovingTooSlowly(ai))
+            {
+                if (context.SelectedEntrance != null)
                 {
-                    if (context.SelectedEntrance != null)
-                    {
-                        context.MarkSelectedDoorAsFailed();
-                        return BehaviourTreeStatus.Running;
-                    }
-                    else if (context.TargetItem != null
-                            && context.TargetItem.transform == context.DestinationTransform)
-                    {
-                        Debug.Log($"--{ai.Npc.playerUsername} cannot reach lowSpeedStartTime:{context.TargetItem.itemProperties.itemName}, Add to TriedItem");
-                        context.AddTriedItem(context.TargetItem);
-                        ai.SetCommandFeedback(EnumTempCommandFeedback.NoPath);
-                        return BehaviourTreeStatus.Failure;
-                    }
-
-                    // Not trying to get to entrance = failure
+                    context.MarkSelectedDoorAsFailed();
+                    return BehaviourTreeStatus.Running;
+                }
+                else if (isItem)
+                {
+                    context.AddTriedItem(context.TargetItem!);
                     ai.SetCommandFeedback(EnumTempCommandFeedback.NoPath);
                     return BehaviourTreeStatus.Failure;
                 }
 
-                // Not stuck
-                return BehaviourTreeStatus.Running;
+                // Not trying to get to entrance = failure
+                ai.SetCommandFeedback(EnumTempCommandFeedback.NoPath);
+                return BehaviourTreeStatus.Failure;
             }
+
+            // Not stuck
+            return BehaviourTreeStatus.Running;
         }
 
         private bool IsTransformCruiser(Transform? transform, VehicleController vehicle)
@@ -234,6 +243,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 return true;
             }
 
+            if (sqrHorizontalDistance > Const.DISTANCE_CLOSE_ENOUGH_HOR * Const.DISTANCE_CLOSE_ENOUGH_HOR)
+                Debug.Log($"{ai.Npc.playerUsername} currentPoint {VehiclePos}, intern pos {ai.transform.position}, HorizontalDistance {Mathf.Sqrt(sqrHorizontalDistance)} > {Const.DISTANCE_TO_CRUISER}");
             // Too far
             return false;
         }
@@ -259,6 +270,15 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             ai.NpcController.OrderToLookForward();
 
             ai.SetDestinationToPositionInternAI(currentPoint);
+            if (DebugConst.DRAW_LINES)
+            {
+                DrawUtil.DrawLine(
+                    ai.LineRendererUtil.GetLineRenderer(),
+                    currentPoint + new Vector3(0, 3f, 0),
+                    currentPoint + new Vector3(0, 6f, 0),
+                    Color.yellow);
+            }
+
             ai.OrderAgentAndBodyMoveToDestination();
 
             if (ai.CurrentCommand == EnumCommandTypes.FollowPlayer)
@@ -381,33 +401,28 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
         private bool IsMovingTooSlowly(InternAI ai)
         {
-            float lowSpeed = LowSpeedThreshold;
-            if (ai.agent.enabled
-                && (!ai.agent.hasPath || ai.agent.pathStatus != NavMeshPathStatus.PathComplete))
+            if (!ai.agent.enabled || ai.agent.hasPath)
             {
-                lowSpeed = LowSpeedNoPathThreshold;
-            }
-
-            if (ai.NpcController.Speed >= lowSpeed)
-            {
-                lowSpeedStartTime = -1f;
-                return false;
+                if (ai.NpcController.Speed >= LowSpeedThreshold)
+                {
+                    lowSpeedStartTime = -1f;
+                    return false;
+                }
             }
 
             if (lowSpeedStartTime < 0f)
-            {
                 lowSpeedStartTime = Time.time;
-            }
 
             float elapsed = Time.time - lowSpeedStartTime;
+
             if (elapsed >= LowSpeedDuration)
             {
-                Debug.Log($"Stuck for {elapsed:F1}s ! (LowSpeedThreshold = {LowSpeedThreshold})");
+                Debug.Log($"{ai.Npc.playerUsername} Stuck for {elapsed:F1}s !");
                 lowSpeedStartTime = -1f;
                 return true;
             }
 
-            Debug.Log($"Low speed for {elapsed:F1}s < {LowSpeedDuration}, (LowSpeedThreshold = {LowSpeedThreshold})");
+            Debug.Log($"{ai.Npc.playerUsername} Low speed for {elapsed:F1}s < {LowSpeedDuration}");
             return false;
         }
 

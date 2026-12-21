@@ -316,26 +316,27 @@ namespace LethalInternship.Core.Interns.AI.BT
         {
             var builder = new BehaviourTreeBuilder();
             return builder
-                .Selector("Should follow player")
-                    .Sequence("Target in vehicle")
-                        .Condition("<isTargetInVehicle>", t => conditions["IsTargetInVehicle"].Condition(BTContext))
-                        .Splice(CreateSubTreeGoToPosition(action: "InVehicle"))
-                    .End()
-
-                    .Sequence("Follow player")
-                        // no use for update last known pos, even with config, it just not work for now
-                        .Do("updateLastKnownPos", t => actions["UpdateLastKnownPos"].Action(BTContext))
-                        .Splice(CreateSubTreeGoToPosition())
-                        .Selector("Drop item in ship or chill")
-                            .Sequence("Drop item if in ship")
-                                .Condition("<HasItemAndInShip>", t => conditions["HasItemAndInShip"].Condition(BTContext))
-                                .Do("DropAllItems", t => actions["DropAllItems"].Action(BTContext))
-                            .End()
-                            .Do("chill", t => actions["Chill"].Action(BTContext))
+                .Sequence("Try to follow")
+                    .Do("UpdateLastKnownPos", t => actions["UpdateLastKnownPos"].Action(BTContext))
+                    .Selector("Should follow player")
+                        .Sequence("Target in vehicle")
+                            .Condition("<isTargetInVehicle>", t => conditions["IsTargetInVehicle"].Condition(BTContext))
+                            .Splice(CreateSubTreeGoToPosition(action: "InVehicle"))
                         .End()
-                    .End()
 
-                    .Do("LookingAround", t => actions["LookingAround"].Action(BTContext))
+                        .Sequence("Follow player")
+                            .Splice(CreateSubTreeGoToPosition())
+                            .Selector("Drop item in ship or chill")
+                                .Sequence("Drop item if in ship")
+                                    .Condition("<HasItemAndInShip>", t => conditions["HasItemAndInShip"].Condition(BTContext))
+                                    .Do("DropAllItems", t => actions["DropAllItems"].Action(BTContext))
+                                .End()
+                                .Do("chill", t => actions["Chill"].Action(BTContext))
+                            .End()
+                        .End()
+
+                        .Do("LookingAround", t => actions["LookingAround"].Action(BTContext))
+                    .End()
                 .End()
                 .Build();
         }

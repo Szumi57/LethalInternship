@@ -124,5 +124,11 @@ namespace LethalInternship.Core.Interns.AI.PointsOfInterest
             IInterestPoint? interestPoint = GetInterestPoint();
             return interestPoint == null ? new Vector3() : interestPoint.Point;
         }
+
+        public Transform? GetTransform()
+        {
+            IInterestPoint? interestPoint = GetInterestPoint();
+            return interestPoint?.Transform;
+        }
     }
 }

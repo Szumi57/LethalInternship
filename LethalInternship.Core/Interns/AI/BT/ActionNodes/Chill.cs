@@ -79,7 +79,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                    && ai.Npc != null
                    && !ai.Npc.isPlayerDead)
             {
-                FindTargetToLookAt();
+                FindTargetToLookAt(internPos: ai.Npc.transform.position);
 
                 // Pause
                 yield return new WaitForSeconds(Random.Range(idlePauseRange.x, idlePauseRange.y));
@@ -106,7 +106,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
                 float choice = Random.value;
                 // 30% look at player
-                if (choice < 0.30f)
+                if (choice < 0.30f
+                    && (StartOfRound.Instance.localPlayerController.transform.position - ai.Npc.transform.position).sqrMagnitude < 100f)
                 {
                     ai.NpcController.OrderToLookAtPlayer(StartOfRound.Instance.localPlayerController.playerEye.transform.position);
                 }
@@ -140,7 +141,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             return ai.Npc.transform.position + dir * randomLookDistance;
         }
 
-        private void FindTargetToLookAt()
+        private void FindTargetToLookAt(Vector3 internPos)
         {
             // Player or interns
             foreach (PlayerControllerB playerOrIntern in StartOfRound.Instance.allPlayerScripts)
@@ -150,6 +151,9 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                    || playerOrIntern == StartOfRound.Instance.localPlayerController
                    || playerOrIntern.playerClientId == ai.Npc.playerClientId
                    || (InternManager.Instance.IsPlayerIntern(playerOrIntern) && playerOrIntern.OwnerClientId == StartOfRound.Instance.localPlayerController.actualClientId))
+                    continue;
+
+                if ((playerOrIntern.transform.position - internPos).sqrMagnitude > 100f)
                     continue;
 
                 TrySetLookTarget(playerOrIntern.playerEye.transform ?? playerOrIntern.transform);

@@ -12,11 +12,10 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 {
     public class CheckForItemsInMap : IBTAction
     {
-        private List<int> indices = new List<int>();
+        private List<int> randomIndices = new List<int>();
         private List<GrabbableObject> itemsToCheck = new List<GrabbableObject>();
 
         private int itemIndex = 0;
-        private int randomIndex = 0;
 
         public BehaviourTreeStatus Action(BTContext context)
         {
@@ -28,7 +27,13 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 if (InternManager.Instance.IsGrabbableObjectGrabbable(context.TargetItem, context.ForcePickup))
                     return BehaviourTreeStatus.Success;
 
+                //itemsToCheck.Clear();
+            }
+
+            if (context.NewScavenging)
+            {
                 itemsToCheck.Clear();
+                context.NewScavenging = false;
             }
 
             if (itemsToCheck.Count == 0)
@@ -39,22 +44,21 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
                 if (itemsToCheck.Count == 0)
                 {
-                    if (!context.cancelScavenging) { ai.TryPlayCantDoCommandVoiceAudio(); }
-                    context.cancelScavenging = true;
+                    ai.TryPlayCantDoCommandVoiceAudio();
                     ai.SetCommandFeedback(EnumTempCommandFeedback.NoItemsLeftToGrab);
                     return BehaviourTreeStatus.Failure;
                 }
                 else
                 {
                     // Use random indexes
-                    indices = Enumerable.Range(0, itemsToCheck.Count).ToList();
+                    randomIndices = Enumerable.Range(0, itemsToCheck.Count).ToList();
 
                     // Randomize indexes
                     Random rng = new Random();
                     for (int i = itemsToCheck.Count - 1; i > 0; i--)
                     {
                         int j = rng.Next(i + 1);
-                        (indices[i], indices[j]) = (indices[j], indices[i]);
+                        (randomIndices[i], randomIndices[j]) = (randomIndices[j], randomIndices[i]);
                     }
                 }
             }
@@ -63,18 +67,16 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             if (itemIndex >= itemsToCheck.Count)
             {
                 Debug.Log($"??M {ai.Npc.playerUsername} CheckForItemsInMap Failure NOTHING more grabbable on map");
-                context.cancelScavenging = true;
                 ai.TryPlayCantDoCommandVoiceAudio();
                 ai.SetCommandFeedback(EnumTempCommandFeedback.NoItemsLeftToGrab);
                 return BehaviourTreeStatus.Failure;
             }
 
             // Check item
-            randomIndex = indices[itemIndex];
-            GrabbableObject itemToGrab = itemsToCheck[indices[itemIndex++]];
+            GrabbableObject itemToGrab = itemsToCheck[randomIndices[itemIndex++]];
             if (context.HasTriedItem(itemToGrab))
             {
-                Debug.Log($"-- {ai.Npc.playerUsername} CheckForItemsInMap HasTriedItem {itemToGrab.itemProperties.itemName}");
+                Debug.Log($"-- {ai.Npc.playerUsername} CheckForItemsInMap HasTriedItem {itemToGrab.itemProperties.itemName} {itemToGrab.transform.position}");
                 return BehaviourTreeStatus.Running;
             }
             else

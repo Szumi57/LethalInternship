@@ -7,6 +7,7 @@ namespace LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints
 {
     public class PositionInterestPoint : InterestPointBase
     {
+        public override Transform? Transform => null;
         public override Vector3 Point => position;
 
         private Vector3 position;

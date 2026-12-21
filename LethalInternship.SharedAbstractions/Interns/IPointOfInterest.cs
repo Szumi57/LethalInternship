@@ -10,6 +10,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         bool IsInvalid { get; }
         IInterestPoint? GetInterestPoint();
         Vector3 GetPoint();
+        Transform? GetTransform();
         bool TryAddInterestPoint<T>(T interestPointToAdd) where T : IInterestPoint;
         bool TryRemoveInterestPointType(Type interestPointTypeToRemove);
         IEnumerable<IInterestPoint> GetListInterestPoints();
