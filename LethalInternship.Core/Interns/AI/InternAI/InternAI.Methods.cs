@@ -57,9 +57,15 @@ namespace LethalInternship.Core.Interns.AI
             if (!IsAgentInValidState())
                 return false;
 
-            if ((newDest - lastRequestedDestination).sqrMagnitude < DestinationThreshold * DestinationThreshold)
+            bool hasPath = agent.hasPath;
+            bool destinationChanged = (newDest - lastRequestedDestination).sqrMagnitude >= DestinationThreshold * DestinationThreshold;
+            if (hasPath && !destinationChanged)
+            {
+                //Debug.Log($"not updating agent dest, destinationChanged:{destinationChanged}, path: {(hasPath ? agent.pathStatus.ToString() : "no path")}");
                 return true;
+            }
 
+            //Debug.Log($"UPDATE agent dest, destinationChanged:{destinationChanged}, path: {(hasPath ? agent.pathStatus.ToString() : "no path")}");
             if (agent.SetDestination(newDest))
             {
                 lastRequestedDestination = newDest;

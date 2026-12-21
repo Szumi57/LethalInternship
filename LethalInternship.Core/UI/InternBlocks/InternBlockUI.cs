@@ -128,6 +128,7 @@ namespace LethalInternship.Core.UI.InternBlocks
         public void Refresh()
         {
             ItemCountText.transform.parent.gameObject.SetActive(isStateValid);
+            BehaviourIcon.transform.parent.gameObject.SetActive(isStateValid);
 
             if (isStateValid)
             {

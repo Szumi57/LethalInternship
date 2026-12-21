@@ -26,8 +26,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             {
                 if (InternManager.Instance.IsGrabbableObjectGrabbable(context.TargetItem, context.ForcePickup))
                     return BehaviourTreeStatus.Success;
-
-                //itemsToCheck.Clear();
             }
 
             if (context.NewScavenging)

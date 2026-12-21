@@ -19,11 +19,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
         public bool CanRun = true; // const for now
 
-        private float lowSpeedStartTime = -1f;
-        private const float LowSpeedThreshold = 0.1f;
-        private const float LowSpeedNoPathThreshold = 1.3f;
-        private const float LowSpeedDuration = 2f;
-
         public BehaviourTreeStatus Action(BTContext context)
         {
             InternAI ai = context.InternAI;
@@ -399,6 +394,9 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             });
         }
 
+        private float lowSpeedStartTime = -1f;
+        private const float LowSpeedThreshold = 0.1f;
+        private const float LowSpeedDuration = 2f;
         private bool IsMovingTooSlowly(InternAI ai)
         {
             if (!ai.agent.enabled || ai.agent.hasPath)
@@ -410,6 +408,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 }
             }
 
+            //Debug.Log($"{(ai.agent.hasPath ? ai.agent.pathStatus.ToString() : "no path")}");
             if (lowSpeedStartTime < 0f)
                 lowSpeedStartTime = Time.time;
 

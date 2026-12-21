@@ -46,7 +46,6 @@ namespace LethalInternship.Core.Interns.AI.BT
 
         private void ShipIsLanding()
         {
-            Debug.Log("!!!!!!!!!!!!!!!!!!!!! ShipIsLanding()");
             ResetScavengingContext();
         }
 

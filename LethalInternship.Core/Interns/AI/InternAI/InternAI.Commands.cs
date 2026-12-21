@@ -302,7 +302,6 @@ namespace LethalInternship.Core.Interns.AI
                     {
                         SetFallbackCommand(playVoice: false);
                         CurrentCommand = PendingCommand;
-                        //Debug.Log($"SetCommandToWaitForCommand wait false, new command {CurrentCommand}");
                     }
 
                     // Voice

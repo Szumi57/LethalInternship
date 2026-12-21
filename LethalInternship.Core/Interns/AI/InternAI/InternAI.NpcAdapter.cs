@@ -113,7 +113,9 @@ namespace LethalInternship.Core.Interns.AI
                 NpcController.Npc.serverPlayerPosition = newPos;
             }
 
-            NpcController.Npc.meshContainer.position = meshPos;
+            Vector3 meshNewPos = NpcController.Npc.meshContainer.position;
+            meshNewPos.y = meshPos.y;
+            NpcController.Npc.meshContainer.position = meshNewPos;
         }
 
         #endregion
