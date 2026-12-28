@@ -96,7 +96,6 @@ namespace LethalInternship.Core.Managers
 
         private void OnShipInSpaceHandler()
         {
-            Debug.Log("OnShipInSpaceHandler ?????????????????????????");
             GameObject.Destroy(_debugRendererShipObject);
             _shipGrid = null!;
 
@@ -106,7 +105,6 @@ namespace LethalInternship.Core.Managers
 
         private void OnShipLeavingHandler()
         {
-            Debug.Log("OnShipLeavingHandler ?????????????????????????");
             GameObject.Destroy(_debugRendererShipObject);
             _shipGrid = null!;
 
@@ -115,7 +113,6 @@ namespace LethalInternship.Core.Managers
 
         private void OnShipLandedHandler()
         {
-            Debug.Log("OnShipLandedHandler ?????????????????????????");
             //GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.FollowMe);
         }
     }

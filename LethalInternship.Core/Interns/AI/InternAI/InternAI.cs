@@ -59,6 +59,7 @@ namespace LethalInternship.Core.Interns.AI
         public Collider InternBodyCollider = null!;
         private Dictionary<string, Component> dictComponentByCollider = null!;
         private EnumStateControllerMovement StateControllerMovement;
+        private Vector3 fallingVector = new Vector3();
         private float updateDestinationIntervalInternAI;
 
         private InternNavigator internNavigator = new InternNavigator();
@@ -398,13 +399,6 @@ namespace LethalInternship.Core.Interns.AI
             // 
             CheckTempCommandFeedbackTimer();
 
-            // No AI when falling
-            if (StateControllerMovement == EnumStateControllerMovement.Free)
-            {
-                SetAgent(enabled: false);
-                return;
-            }
-
             if (IsAgentPossible())
             {
                 // Agent pathfinding
@@ -553,10 +547,10 @@ namespace LethalInternship.Core.Interns.AI
             bool moveWithNavigator = false;
             if (agent.enabled)
             {
-                float x;
-                float z;
-                if (NpcController.HasToMove)
+                if (NpcController.HasToMove
+                    && StateControllerMovement == EnumStateControllerMovement.FollowAgent)
                 {
+                    agent.isStopped = false;
                     Vector2 vector2 = new Vector2(NpcController.MoveVector.x, NpcController.MoveVector.z);
                     agent.speed = PluginRuntimeProvider.Context.Config.InternSpeed * vector2.magnitude;
 
@@ -567,15 +561,11 @@ namespace LethalInternship.Core.Interns.AI
                         // Npc is following ai agent position that follows destination path
                         NpcController.SetTurnBodyTowardsDirectionWithPosition(transform.position);
                     }
-
-                    x = Mathf.Lerp(NpcController.Npc.transform.position.x, transform.position.x, 0.075f);
-                    z = Mathf.Lerp(NpcController.Npc.transform.position.z, transform.position.z, 0.075f);
                 }
                 else
                 {
-                    SetAgent(enabled: false);
-                    x = Mathf.Lerp(NpcController.Npc.transform.position.x + NpcController.MoveVector.x * Time.deltaTime, transform.position.x, 0.075f);
-                    z = Mathf.Lerp(NpcController.Npc.transform.position.z + NpcController.MoveVector.z * Time.deltaTime, transform.position.z, 0.075f);
+                    agent.isStopped = true;
+                    agent.velocity = Vector3.zero;
                 }
 
                 // Movement free (falling from bridge, jetpack, tulip snake taking off...)
@@ -585,13 +575,16 @@ namespace LethalInternship.Core.Interns.AI
                 if (shouldFreeMovement
                     || StateControllerMovement == EnumStateControllerMovement.Free)
                 {
+                    SetAgent(enabled: false);
                     StateControllerMovement = EnumStateControllerMovement.Free;
-                    //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} falling ! NpcController.Npc.transform.position {NpcController.Npc.transform.position} MoveVector {NpcController.MoveVector}");
-                    NpcController.Npc.transform.position = NpcController.Npc.transform.position + NpcController.MoveVector * Time.deltaTime;
+
+                    NpcController.Npc.transform.position += NpcController.MoveVector * Time.deltaTime;
+                    //Debug.Log($"{NpcController.Npc.playerUsername} falling ! NpcController.Npc.transform.position {NpcController.Npc.transform.position} fallingVector {fallingVector}");
 
                     // Stop the free falling through the map
                     if (NpcController.Npc.transform.position.y < -500f)
                     {
+                        //Debug.Log($"{NpcController.Npc.playerUsername} < -500 !! teleporting");
                         var closestNode = allAINodes.OrderBy(node => (node.transform.position - NpcController.Npc.transform.position).sqrMagnitude)
                                           .FirstOrDefault();
                         if (closestNode != null)
@@ -612,18 +605,17 @@ namespace LethalInternship.Core.Interns.AI
 
                 // Is still falling ?
                 if (StateControllerMovement == EnumStateControllerMovement.Free
-                    && IsTouchingGroundTimedCheck.IsTouchingGround(NpcController.Npc.thisPlayerBody.position)
+                    && IsTouchingGroundTimedCheck.IsTouchingGround(NpcController.Npc.thisPlayerBody.position, forceCalculation: true)
                     && !shouldFreeMovement)
                 {
-                    //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} ============= touch ground GroundHit.point {NpcController.GroundHit.point}");
                     StateControllerMovement = EnumStateControllerMovement.FollowAgent;
+                    fallingVector = Vector3.zero;
                     TeleportAgentAIAndBody(IsTouchingGroundTimedCheck.GetGroundHit(NpcController.Npc.thisPlayerBody.position).point);
-                    //PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} ============= NpcController.Npc.transform.position {NpcController.Npc.transform.position}");
+                    //Debug.Log($"{NpcController.Npc.playerUsername} ============= NpcController.Npc.transform.position {NpcController.Npc.transform.position}");
                 }
             }
             else if (Npc.isInElevator
-                    && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving)
-                    && (NpcController.HasToMove || isProgressiveTeleporting))
+                    && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving))
             {
                 NavigationGrid shipGrid = InternManager.Instance.RequestShipGrid(shipTransform: Npc.transform.parent,
                                                                                  cellSize: 0.5f,
@@ -633,8 +625,7 @@ namespace LethalInternship.Core.Interns.AI
                 moveWithNavigator = true;
             }
             else if (InternManager.Instance.IsCurrentMoonCompanyMoon()
-                    && StartOfRound.Instance.shipHasLanded
-                    && (NpcController.HasToMove || isProgressiveTeleporting))
+                    && StartOfRound.Instance.shipHasLanded)
             {
                 NavigationGrid companyMoonGrid = InternManager.Instance.RequestCompanyMoonGrid(cellSize: agent.radius,
                                                                                                agentRadius: agent.radius,
@@ -649,7 +640,9 @@ namespace LethalInternship.Core.Interns.AI
             }
 
             if (!agent.enabled)
+            {
                 transform.position = NpcController.Npc.transform.position;
+            }
 
             npcController.NearEntitiesPushVector = Vector3.zero;
         }

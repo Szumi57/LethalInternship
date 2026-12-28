@@ -236,8 +236,9 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 return true;
             }
 
-            if (sqrHorizontalDistance > Const.DISTANCE_CLOSE_ENOUGH_HOR * Const.DISTANCE_CLOSE_ENOUGH_HOR)
-                Debug.Log($"{ai.Npc.playerUsername} currentPoint {VehiclePos}, intern pos {ai.Npc.transform.position}, HorizontalDistance {Mathf.Sqrt(sqrHorizontalDistance)} > {Const.DISTANCE_TO_CRUISER}");
+            //if (sqrHorizontalDistance > Const.DISTANCE_TO_CRUISER * Const.DISTANCE_TO_CRUISER)
+            //    Debug.Log($"{ai.Npc.playerUsername} currentPoint {VehiclePos}, intern pos {ai.Npc.transform.position}, HorizontalDistance {Mathf.Sqrt(sqrHorizontalDistance)} > {Const.DISTANCE_TO_CRUISER}");
+
             // Too far
             return false;
         }
@@ -323,8 +324,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                     closestEntrance = entrance;
                 }
             }
-            if (closestEntrance != null)
-                Debug.Log($"closest entrance = {closestEntrance.entrancePoint.transform.position}");
+            //if (closestEntrance != null)
+            //    Debug.Log($"closest entrance = {closestEntrance.entrancePoint.transform.position}");
 
             return closestEntrance;
         }
