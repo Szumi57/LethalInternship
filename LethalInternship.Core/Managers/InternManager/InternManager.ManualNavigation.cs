@@ -41,30 +41,6 @@ namespace LethalInternship.Core.Managers
             return _shipGrid;
         }
 
-        private void OnShipInSpaceHandler()
-        {
-            Debug.Log("OnShipInSpaceHandler ?????????????????????????");
-            GameObject.Destroy(_debugRendererShipObject);
-            _shipGrid = null!;
-
-            GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.GoToShip);
-        }
-
-        private void OnShipLeavingHandler()
-        {
-            Debug.Log("OnShipLeavingHandler ?????????????????????????");
-            GameObject.Destroy(_debugRendererShipObject);
-            _shipGrid = null!;
-
-            GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.GoToShip);
-        }
-
-        private void OnShipLandedHandler()
-        {
-            Debug.Log("OnShipLandedHandler ?????????????????????????");
-            //GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.FollowMe);
-        }
-
         public NavigationGrid RequestCompanyMoonGrid(float cellSize,
                                                      float agentRadius,
                                                      float agentHeight)

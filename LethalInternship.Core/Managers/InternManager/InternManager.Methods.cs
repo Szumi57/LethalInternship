@@ -43,6 +43,8 @@ namespace LethalInternship.Core.Managers
 
         private TimedGetEnemies GetEnemiesTimed = new TimedGetEnemies();
 
+        private EntranceTeleport[]? _entrancesTeleportArray = null;
+
         public void ResizePlayerVoiceMixers(int irlPlayersAndInternsCount)
         {
             // From moreCompany
@@ -630,6 +632,15 @@ namespace LethalInternship.Core.Managers
         public bool IsCurrentMoonCompanyMoon()
         {
             return StartOfRound.Instance.currentLevel.levelID == Const.COMPANY_BUILDING_MOON_ID;
+        }
+
+        public EntranceTeleport[] GetEntrancesTeleports()
+        {
+            if (_entrancesTeleportArray == null)
+            {
+                _entrancesTeleportArray = Object.FindObjectsByType<EntranceTeleport>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            }
+            return _entrancesTeleportArray;
         }
     }
 }

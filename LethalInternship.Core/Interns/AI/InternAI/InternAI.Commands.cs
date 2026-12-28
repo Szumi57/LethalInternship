@@ -5,7 +5,6 @@ using LethalInternship.SharedAbstractions.CommandsSystem;
 using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
-using System;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -271,7 +270,7 @@ namespace LethalInternship.Core.Interns.AI
             }
             else
             {
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCurrentCommand {command} {Environment.StackTrace}");
+                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCurrentCommand {command}");
                 CurrentCommand = command;
                 PlayVoiceAfterCommand(voiceCommand);
 

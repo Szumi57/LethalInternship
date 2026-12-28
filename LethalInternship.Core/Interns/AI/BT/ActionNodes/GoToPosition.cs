@@ -15,8 +15,6 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 {
     public class GoToPosition : IBTAction
     {
-        private EntranceTeleport[] _entrancesTeleportArray = null!;
-
         public bool CanRun = true; // const for now
 
         public BehaviourTreeStatus Action(BTContext context)
@@ -310,21 +308,10 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         private EntranceTeleport? GetClosestEntrance(Vector3 internPos,
                                                      HashSet<EntranceTeleport> triedEntrances)
         {
-            if (_entrancesTeleportArray == null)
-            {
-                if (StartOfRound.Instance == null
-                    || StartOfRound.Instance.inShipPhase)
-                {
-                    return null;
-                }
-
-                Debug.Log($"GetClosestDoor trying to get doors array !");
-                _entrancesTeleportArray = Object.FindObjectsByType<EntranceTeleport>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            }
-
+            EntranceTeleport[] entranceTeleports = InternManager.Instance.GetEntrancesTeleports();
             EntranceTeleport? closestEntrance = null;
             float closestDist = float.MaxValue;
-            foreach (EntranceTeleport entrance in _entrancesTeleportArray)
+            foreach (EntranceTeleport entrance in entranceTeleports)
             {
                 if (entrance == null || triedEntrances.Contains(entrance))
                     continue;
