@@ -4,7 +4,6 @@ using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace LethalInternship.Core.Managers
@@ -41,29 +40,48 @@ namespace LethalInternship.Core.Managers
 
         public IPointOfInterest GetPointOfInterestOrNewPositionPoint(Vector3 pos)
         {
-            return GetOrCreatePointOfInterest(pos, () => new PositionInterestPoint(pos));
+            return GetOrCreatePointOfInterest(keyPoint: pos, keyTransform: null, () => new PositionInterestPoint(pos));
         }
 
         public IPointOfInterest GetPointOfInterestOrNewVehiclePoint(VehicleController vehicleController)
         {
-            Vector3 vehiclePoint = VehicleInterestPoint.GetVehiclePoint(vehicleController);
-            return GetOrCreatePointOfInterest(vehiclePoint, () => new VehicleInterestPoint(vehicleController));
+            return GetOrCreatePointOfInterest(keyPoint: null, keyTransform: vehicleController.transform, () => new VehicleInterestPoint(vehicleController));
         }
 
         public IPointOfInterest GetPointOfInterestOrNewShipPoint(Transform shipTransform)
         {
-            Vector3 shipPoint = ShipInterestPoint.GetShipPoint(shipTransform);
-            return GetOrCreatePointOfInterest(shipPoint, () => new ShipInterestPoint(shipTransform));
+            return GetOrCreatePointOfInterest(keyPoint: null, keyTransform: shipTransform, () => new ShipInterestPoint(shipTransform));
         }
 
         public IPointOfInterest GetPointOfInterestOrNewGatheringPoint(Vector3 pos)
         {
-            return GetOrCreatePointOfInterest(pos, () => new GatheringInterestPoint(pos));
+            return GetOrCreatePointOfInterest(keyPoint: pos, keyTransform: null, () => new GatheringInterestPoint(pos));
         }
 
-        private IPointOfInterest GetOrCreatePointOfInterest(Vector3 keyPoint, Func<IInterestPoint> interestPointFactory)
+        private IPointOfInterest GetOrCreatePointOfInterest(Vector3? keyPoint,
+                                                            Transform? keyTransform,
+                                                            Func<IInterestPoint> interestPointFactory)
         {
-            var pointOfInterest = listPointOfInterest.FirstOrDefault(x => !x.IsInvalid && x.GetPoint() == keyPoint);
+            IPointOfInterest? pointOfInterest = null;
+            foreach (var poi in listPointOfInterest)
+            {
+                if (poi.IsInvalid) continue;
+
+                if (keyTransform != null
+                    && poi.GetTransform() == keyTransform)
+                {
+                    pointOfInterest = poi;
+                    break;
+                }
+
+                if (keyPoint != null
+                    && poi.GetPoint() == keyPoint)
+                {
+                    pointOfInterest = poi;
+                    break;
+                }
+            }
+
             if (pointOfInterest == null)
             {
                 pointOfInterest = new PointOfInterest();

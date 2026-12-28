@@ -11,6 +11,7 @@ namespace LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints
     {
         public abstract Transform? Transform { get; }
         public abstract Vector3 Point { get; }
+        public abstract Vector3? Offset { get; }
         public abstract EnumCommandTypes? CommandType { get; }
         public abstract bool IsInvalid { get; }
 

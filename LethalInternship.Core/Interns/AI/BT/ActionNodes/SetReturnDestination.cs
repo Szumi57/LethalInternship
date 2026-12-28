@@ -30,7 +30,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                         ai.SetCommandFeedback(EnumTempCommandFeedback.NoShip);
                         return BehaviourTreeStatus.Failure;
                     }
-                    context.SetDestination(ShipInterestPoint.GetShipPoint(shipTransform));
+                    context.SetDestination(transform: shipTransform, ShipInterestPoint.GetShipOffset());
                     ai.SetCommandFeedback(EnumTempCommandFeedback.None);
 
                     break;
@@ -61,7 +61,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                             ai.SetCommandFeedback(EnumTempCommandFeedback.NoShip);
                             return BehaviourTreeStatus.Failure;
                         }
-                        context.SetDestination(ShipInterestPoint.GetShipPoint(shipTransform));
+                        context.SetDestination(transform: shipTransform, ShipInterestPoint.GetShipOffset());
 
                         break;
                     }

@@ -14,6 +14,8 @@ namespace LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints
 
         public override Transform? Transform => vehicleController.transform;
         public override Vector3 Point => GetVehiclePoint(vehicleController);
+        public override Vector3? Offset => null;
+
         protected override IEnumerable<Type> IncompatibleTypes => new[] { typeof(PositionInterestPoint), typeof(ShipInterestPoint), typeof(GatheringInterestPoint) };
         public override EnumCommandTypes? CommandType => EnumCommandTypes.GoToVehicle;
         public override bool IsInvalid => vehicleController == null || vehicleController.carDestroyed;

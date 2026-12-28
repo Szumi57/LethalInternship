@@ -622,7 +622,7 @@ namespace LethalInternship.Core.Interns.AI
                 }
             }
             else if (Npc.isInElevator
-                    && (StartOfRound.Instance.inShipPhase || !InternManager.Instance.IsShipReachable() || StartOfRound.Instance.shipIsLeaving)
+                    && (StartOfRound.Instance.inShipPhase || !StartOfRound.Instance.shipHasLanded || StartOfRound.Instance.shipIsLeaving)
                     && (NpcController.HasToMove || isProgressiveTeleporting))
             {
                 NavigationGrid shipGrid = InternManager.Instance.RequestShipGrid(shipTransform: Npc.transform.parent,
@@ -647,6 +647,9 @@ namespace LethalInternship.Core.Interns.AI
             {
                 MoveWithNavigator();
             }
+
+            if (!agent.enabled)
+                transform.position = NpcController.Npc.transform.position;
 
             npcController.NearEntitiesPushVector = Vector3.zero;
         }

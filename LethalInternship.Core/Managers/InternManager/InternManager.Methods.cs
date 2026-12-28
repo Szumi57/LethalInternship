@@ -19,22 +19,6 @@ namespace LethalInternship.Core.Managers
 {
     public partial class InternManager
     {
-        public Action? OnShipLanding { get { return onShipLanding; } set { onShipLanding = value!; } }
-        private Action onShipLanding = null!;
-
-        public Transform? ShipTransform
-        {
-            get
-            {
-                if (shipTransform == null)
-                {
-                    shipTransform = GameObject.Find("HangarShip").GetComponent<Transform>();
-                }
-                return shipTransform;
-            }
-        }
-        private Transform? shipTransform = null!;
-
         public VehicleController? VehicleController { get => vehicleController; }
         private VehicleController? vehicleController;
 
@@ -647,70 +631,5 @@ namespace LethalInternship.Core.Managers
         {
             return StartOfRound.Instance.currentLevel.levelID == Const.COMPANY_BUILDING_MOON_ID;
         }
-
-        #region Ship
-
-        private const float ShipLandingDuration = 13f;
-        private const float ShipLeavingDuration = 3f;
-
-        private float landingTimer;
-        private float leavingTimer;
-
-        private bool wasInShipPhase;
-        private bool wasShipLeaving;
-
-        private bool isShipReachable;
-
-        private void UpdateShipReachability()
-        {
-            StartOfRound sor = StartOfRound.Instance;
-
-            // landing detection
-            if (wasInShipPhase && !sor.inShipPhase)
-            {
-                landingTimer = Time.time + ShipLandingDuration;
-                onShipLanding?.Invoke();
-            }
-
-            // Taking off detection
-            if (!wasShipLeaving && sor.shipIsLeaving)
-            {
-                leavingTimer = Time.time + ShipLeavingDuration;
-            }
-
-            wasInShipPhase = sor.inShipPhase;
-            wasShipLeaving = sor.shipIsLeaving;
-
-            // Taking off priority
-            if (sor.shipIsLeaving)
-            {
-                isShipReachable = Time.time < leavingTimer;
-                return;
-            }
-
-            // In space
-            if (sor.inShipPhase)
-            {
-                isShipReachable = false;
-                return;
-            }
-
-            // Landing
-            if (!sor.shipHasLanded)
-            {
-                isShipReachable = Time.time >= landingTimer;
-                return;
-            }
-
-            // Landed
-            isShipReachable = true;
-        }
-
-        public bool IsShipReachable()
-        {
-            return isShipReachable;
-        }
-
-        #endregion
     }
 }

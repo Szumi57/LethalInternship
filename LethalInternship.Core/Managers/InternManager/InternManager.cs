@@ -174,6 +174,12 @@ namespace LethalInternship.Core.Managers
             }
 
             // Ship stuff
+            OnShipInSpace -= OnShipInSpaceHandler;
+            OnShipInSpace += OnShipInSpaceHandler;
+            OnShipLeaving -= OnShipLeavingHandler;
+            onShipLeaving += OnShipLeavingHandler;
+            OnShipLanded -= OnShipLandedHandler;
+            OnShipLanded += OnShipLandedHandler;
             wasInShipPhase = false;
             wasShipLeaving = false;
             isShipReachable = false;

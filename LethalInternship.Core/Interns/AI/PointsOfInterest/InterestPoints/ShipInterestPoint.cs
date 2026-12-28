@@ -7,8 +7,11 @@ namespace LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints
 {
     public class ShipInterestPoint : InterestPointBase
     {
-        public override Transform? Transform => null;
-        public override Vector3 Point => GetShipPoint(hangarShipTransform);
+        private static Vector3 _localOffset = new Vector3(0f, 0f, -7f);
+
+        public override Transform? Transform => HangarShipTransform;
+        public override Vector3 Point => hangarShipTransform.position + hangarShipTransform.rotation * _localOffset;
+        public override Vector3? Offset => _localOffset;
 
         public Transform HangarShipTransform => hangarShipTransform;
         private Transform hangarShipTransform;
@@ -21,9 +24,9 @@ namespace LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints
             this.hangarShipTransform = hangarShipTransform;
         }
 
-        public static Vector3 GetShipPoint(Transform hangarShipTransform)
+        public static Vector3 GetShipOffset()
         {
-            return hangarShipTransform.position + hangarShipTransform.rotation * new Vector3(0f, 0f, -7f);
+            return _localOffset;
         }
     }
 }

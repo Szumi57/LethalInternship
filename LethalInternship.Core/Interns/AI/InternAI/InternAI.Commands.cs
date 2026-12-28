@@ -5,6 +5,7 @@ using LethalInternship.SharedAbstractions.CommandsSystem;
 using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
+using System;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -54,12 +55,7 @@ namespace LethalInternship.Core.Interns.AI
 
             SetCommand(newCommand.Value, playVoice ? EnumVoicesState.OrderedToGoThere : EnumVoicesState.None);
             BTController.BTContext.ResetTriedDoors();
-
-            Transform? poiWithTransform = pointOfInterest.GetTransform();
-            if (poiWithTransform == null)
-                BTController.BTContext.SetDestination(position: pointOfInterest.GetPoint());
-            else
-                BTController.BTContext.SetDestination(transform: poiWithTransform);
+            BTController.BTContext.SetDestination(poi: pointOfInterest);
         }
 
         public void SetFallbackCommand(bool playVoice = true)
@@ -77,7 +73,6 @@ namespace LethalInternship.Core.Interns.AI
 
                 IPointOfInterest pointOfInterest = InternManager.Instance.GetPointOfInterestOrNewShipPoint(shipTransform);
                 SetCommandTo(pointOfInterest);
-                BTController.BTContext.SetDestination(position: pointOfInterest.GetPoint());
             }
             else
             {
@@ -159,7 +154,7 @@ namespace LethalInternship.Core.Interns.AI
             // SetCommand DropAllItemsToShip
             SetCommand(EnumCommandTypes.DropAllItemsToShip, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-            BTController.BTContext.SetDestination(position: ShipInterestPoint.GetShipPoint(shipTransform));
+            BTController.BTContext.SetDestination(transform: shipTransform, ShipInterestPoint.GetShipOffset());
         }
         public void SetCommandToDropToGatheringPoint()
         {
@@ -276,7 +271,7 @@ namespace LethalInternship.Core.Interns.AI
             }
             else
             {
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCurrentCommand {command}");
+                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCurrentCommand {command} {Environment.StackTrace}");
                 CurrentCommand = command;
                 PlayVoiceAfterCommand(voiceCommand);
 

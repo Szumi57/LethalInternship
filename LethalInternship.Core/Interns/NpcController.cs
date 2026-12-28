@@ -1301,7 +1301,7 @@ namespace LethalInternship.Core.Interns
         private float speedSmoothVelocity;
         private void UpdateSpeed()
         {
-            Vector3 currentPosition = Npc.transform.position;
+            Vector3 currentPosition = Npc.transform.localPosition;
             Vector3 velocity = (currentPosition - lastPosition) / Time.deltaTime;
 
             Vector3 horizontalVelocity = Vector3.ProjectOnPlane(velocity, Vector3.up);

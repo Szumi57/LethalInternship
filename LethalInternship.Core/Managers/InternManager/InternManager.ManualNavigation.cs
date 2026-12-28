@@ -8,6 +8,7 @@ namespace LethalInternship.Core.Managers
         private NavigationGrid _shipGrid = null!;
         private NavigationGrid _companyMoonGrid = null!;
 
+        private GameObject _debugRendererShipObject = null!;
         private GameObject _debugRendererCompanyMoonGridObject = null!;
 
         public NavigationGrid RequestShipGrid(Transform shipTransform,
@@ -32,12 +33,36 @@ namespace LethalInternship.Core.Managers
                 Debug.Log("Building shipGrid A* graph");
                 _shipGrid.BuildGrid();
 
-                GameObject debugObject = new GameObject("NavigationShipGridDebug");
-                NavigationGridRenderer renderer = debugObject.AddComponent<NavigationGridRenderer>();
+                _debugRendererShipObject = new GameObject("NavigationShipGridDebug");
+                NavigationGridRenderer renderer = _debugRendererShipObject.AddComponent<NavigationGridRenderer>();
                 renderer.Initialize(_shipGrid);
             }
 
             return _shipGrid;
+        }
+
+        private void OnShipInSpaceHandler()
+        {
+            Debug.Log("OnShipInSpaceHandler ?????????????????????????");
+            GameObject.Destroy(_debugRendererShipObject);
+            _shipGrid = null!;
+
+            GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.GoToShip);
+        }
+
+        private void OnShipLeavingHandler()
+        {
+            Debug.Log("OnShipLeavingHandler ?????????????????????????");
+            GameObject.Destroy(_debugRendererShipObject);
+            _shipGrid = null!;
+
+            GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.GoToShip);
+        }
+
+        private void OnShipLandedHandler()
+        {
+            Debug.Log("OnShipLandedHandler ?????????????????????????");
+            //GlobalCommandServerRpc(SharedAbstractions.Enums.EnumInputAction.FollowMe);
         }
 
         public NavigationGrid RequestCompanyMoonGrid(float cellSize,
