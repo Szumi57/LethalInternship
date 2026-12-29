@@ -45,6 +45,8 @@ namespace LethalInternship.Core.Managers
 
         private EntranceTeleport[]? _entrancesTeleportArray = null;
 
+        private List<IInternAI> _tempResult = new List<IInternAI>();
+
         public void ResizePlayerVoiceMixers(int irlPlayersAndInternsCount)
         {
             // From moreCompany
@@ -261,9 +263,9 @@ namespace LethalInternship.Core.Managers
             return null;
         }
 
-        public IInternAI[] GetInternsAiHoldByPlayer(int idPlayerHolder)
+        public List<IInternAI> GetInternsAiHoldByPlayer(int idPlayerHolder)
         {
-            List<IInternAI> results = new List<IInternAI>();
+            _tempResult.Clear();
 
             foreach (var internAI in AllInternAIs)
             {
@@ -279,11 +281,11 @@ namespace LethalInternship.Core.Managers
 
                 if (internAI.RagdollInternBody.IsRagdollBodyHeldByPlayer(idPlayerHolder))
                 {
-                    results.Add(internAI);
+                    _tempResult.Add(internAI);
                 }
             }
 
-            return results.ToArray();
+            return _tempResult;
         }
 
         /// <summary>
@@ -429,11 +431,25 @@ namespace LethalInternship.Core.Managers
             }
         }
 
-        public IInternAI[] GetInternsAIOwnedByLocal()
+        public List<IInternAI> GetInternsAIOwnedByLocal()
         {
-            return AllInternAIs.Where(x => x != null
-                                        && x.OwnerClientId == GetActualClientId())
-                               .ToArray();
+            _tempResult.Clear();
+
+            foreach (var internAI in AllInternAIs)
+            {
+                if (internAI == null
+                    || internAI.NpcController == null)
+                {
+                    continue;
+                }
+
+                if (internAI.OwnerClientId == GetActualClientId())
+                {
+                    _tempResult.Add(internAI);
+                }
+            }
+
+            return _tempResult;
         }
 
         public void GetAliveAndSpawnInternsAIOwnedByLocal(List<IInternAI> result)
@@ -465,7 +481,7 @@ namespace LethalInternship.Core.Managers
         public void SetInternsInElevatorLateUpdate(float deltaTime)
         {
             timerSetInternInElevator += deltaTime;
-            if (timerSetInternInElevator < 0.5f)
+            if (timerSetInternInElevator < 0.3f)
             {
                 return;
             }

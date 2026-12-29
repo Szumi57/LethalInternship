@@ -421,7 +421,11 @@ namespace LethalInternship.Core.Interns.AI
         private bool IsAgentPossible()
         {
             if (Npc.isInElevator
-                && !InternManager.Instance.IsShipReachable())
+                && StartOfRound.Instance.shipIsLeaving)
+            {
+                return false;
+            }
+            if (!InternManager.Instance.IsShipReachable())
             {
                 return false;
             }

@@ -929,13 +929,10 @@ namespace LethalInternship.Core.Managers
 
             // No intern in interact range
             // Check if we hold interns
-            IInternAI[] internsAIsHoldByPlayer = InternManager.Instance.GetInternsAiHoldByPlayer((int)localPlayer.playerClientId);
-            if (internsAIsHoldByPlayer.Length > 0)
+            List<IInternAI> internsAIsHoldByPlayer = InternManager.Instance.GetInternsAiHoldByPlayer((int)localPlayer.playerClientId);
+            for (int i = 0; i < internsAIsHoldByPlayer.Count; i++)
             {
-                for (int i = 0; i < internsAIsHoldByPlayer.Length; i++)
-                {
-                    internsAIsHoldByPlayer[i].SyncReleaseIntern(localPlayer);
-                }
+                internsAIsHoldByPlayer[i].SyncReleaseIntern(localPlayer);
             }
         }
 

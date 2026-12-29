@@ -1,4 +1,7 @@
-﻿using LethalInternship.Core.Interns.AI;
+﻿using GameNetcodeStuff;
+using LethalInternship.Core.Interns.AI;
+using LethalInternship.SharedAbstractions.Interns;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -40,6 +43,18 @@ namespace LethalInternship.Core.Managers
         {
             DictEnemyAINoiseListeners.Clear();
             ListEnemyAINonNoiseListeners.Clear();
+            PlayerControllerB localPlayer = StartOfRound.Instance.localPlayerController;
+            List<IInternAI> internsAIsHoldByPlayer = new List<IInternAI>();
+
+            if (!localPlayer.isPlayerDead
+                && localPlayer.isInHangarShipRoom)
+            {
+                internsAIsHoldByPlayer = GetInternsAiHoldByPlayer((int)localPlayer.playerClientId);
+                for (int i = 0; i < internsAIsHoldByPlayer.Count; i++)
+                {
+                    internsAIsHoldByPlayer[i].SyncReleaseIntern(localPlayer);
+                }
+            }
 
             int index = 0;
             foreach (InternAI internAI in AllInternAIs)
@@ -48,6 +63,11 @@ namespace LethalInternship.Core.Managers
                     || internAI.isEnemyDead
                     || internAI.NpcController.Npc.isPlayerDead
                     || !internAI.NpcController.Npc.isPlayerControlled)
+                {
+                    continue;
+                }
+
+                if (internsAIsHoldByPlayer.Contains(internAI)) // releasing interns
                 {
                     continue;
                 }
