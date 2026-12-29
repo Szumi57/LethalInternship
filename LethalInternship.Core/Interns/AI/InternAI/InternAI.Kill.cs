@@ -235,7 +235,7 @@ namespace LethalInternship.Core.Interns.AI
             NpcController.Npc.overridePhysicsParent = null;
             NpcController.Npc.lastSyncedPhysicsParent = null;
             NpcController.CurrentInternPhysicsRegions.Clear();
-            ReParentIntern(NpcController.Npc.playersManager.playersContainer);
+            NpcController.Npc.transform.SetParent(NpcController.Npc.playersManager.playersContainer);
 
             DropAllItems(EnumOptionsGetItems.All, waitBetweenItems: false);
 
@@ -257,7 +257,6 @@ namespace LethalInternship.Core.Interns.AI
             }
 
             PointOfInterest = null;
-            InternManager.Instance.CancelBatch((int)Npc.playerClientId);
 
             NpcController.Npc.transform.position = Npc.playersManager.notSpawnedPosition.position;
 

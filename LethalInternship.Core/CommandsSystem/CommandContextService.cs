@@ -22,7 +22,7 @@ namespace LethalInternship.Core.CommandsSystem
 
         public void EnterCommandMode()
         {
-            var internsOwned = IdentityManager.Instance.GetIdentitiesSpawned()
+            var internsOwned = IdentitySelectionService.Instance.GetSelected()
                                 .Where(x => IdentityManager.Instance.IsIdentityValidToCommand(x)
                                          && IdentityManager.Instance.IsIdentityCloseEnoughToCommand(x))
                                 .Select(x => x.InternAI!);

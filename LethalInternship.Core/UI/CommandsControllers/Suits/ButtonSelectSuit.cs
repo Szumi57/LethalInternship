@@ -1,5 +1,6 @@
 ﻿using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.Others;
+using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
 using System.Collections;
@@ -13,6 +14,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
 {
     public class ButtonSelectSuit : MonoBehaviour,
         IVisibilityUI,
+        IControllerUINavigationUI,
         IPointerEnterHandler,
         IPointerExitHandler,
         IPointerClickHandler,
@@ -22,9 +24,20 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
     {
         public static System.Action<int> OnSuitSelected = null!;
 
-        public GameObject Go { get; private set; } = null!;
-        public EnumUIGroups GroupUI = EnumUIGroups.SuitMenu;
-        EnumUIGroups IGroupUI.GroupUI => this.GroupUI;
+        public EnumControllerUINavigationGroup NavigationGroup => EnumControllerUINavigationGroup.SuitMenu;
+
+        // Visibility
+        [SerializeField] private bool alwaysActive;
+        [SerializeField] private bool requiresVehicle;
+        [SerializeField] private bool requiresGatheringPoint;
+        [SerializeField] private bool allowedInRestrictedLocation;
+        public bool AlwaysActive => alwaysActive;
+        public bool RequiresVehicle => requiresVehicle;
+        public bool RequiresGatheringPoint => requiresGatheringPoint;
+        public bool AllowedInRestrictedLocation => allowedInRestrictedLocation;
+
+        [SerializeField] private List<CommandUIModeConfig> modeConfigs = new List<CommandUIModeConfig>();
+        private readonly CommandUIState _defaultUIState = new CommandUIState() { Interactable = true, Visible = true };
 
         public SuitListPanel SuitListPanel = null!;
         public Transform SuitListContentTransform = null!;
@@ -47,10 +60,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
         private string tooltipMessageNotInteractable = string.Empty;
         private string tooltipMessage => isNotInteractable ? tooltipMessageNotInteractable : SetTooltipMessage();
 
-        void Awake()
-        {
-            Go = this.gameObject;
-        }
+        void Awake() { }
 
         void OnEnable()
         {
@@ -61,10 +71,27 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
             CloseSuitPanel();
         }
 
-        public void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!)
+        public CommandUIState GetState(CommandUIMode mode,
+                                       CommandUILayout layout)
         {
-            this.tooltipMessageNotInteractable = tooltipMessageNotInteractable;
-            isNotInteractable = !interactable;
+            foreach (CommandUIModeConfig config in modeConfigs)
+            {
+                if (config.Mode == mode
+                    && config.Layout == layout)
+                    return config.State;
+            }
+
+            _defaultUIState.Interactable = true; _defaultUIState.Visible = true;
+            return _defaultUIState;
+        }
+
+        public void ApplyState(CommandUIResult result)
+        {
+            if (this.gameObject != null && this.gameObject.activeSelf != result.Visible)
+                this.gameObject.SetActive(result.Visible);
+
+            this.tooltipMessageNotInteractable = result.Tooltip ?? string.Empty;
+            isNotInteractable = !result.Interactable;
             if (isNotInteractable)
                 SetAlpha(IconImage, 0.2f);
             else

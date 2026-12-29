@@ -7,6 +7,7 @@ using LethalInternship.SharedAbstractions.Managers;
 using LethalInternship.SharedAbstractions.NetworkSerializers;
 using Newtonsoft.Json;
 using System;
+using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -25,6 +26,8 @@ namespace LethalInternship.Core.Managers
         private SaveFile Save = null!;
         private ClientRpcParams ClientRpcParams = new ClientRpcParams();
 
+        private Coroutine syncSaveCoroutine = null!;
+
         public override void OnNetworkSpawn()
         {
             if (Instance != null && Instance != this)
@@ -38,13 +41,9 @@ namespace LethalInternship.Core.Managers
 
             // Init
             FetchSaveFile();
-            // Load data from save
-            LoadAllDataFromSave();
-
-            // On client connected
-            if (!this.IsServer && !this.IsHost)
+            if (IsServer || IsHost)
             {
-                SyncCurrentValuesServerRpc(this.NetworkManager.LocalClientId);
+                LoadData();
             }
         }
 
@@ -138,10 +137,28 @@ namespace LethalInternship.Core.Managers
             }
         }
 
+        public void LoadData()
+        {
+            if (syncSaveCoroutine != null) StopCoroutine(syncSaveCoroutine);
+            syncSaveCoroutine = StartCoroutine(SyncSave());
+        }
+
+        private IEnumerator SyncSave()
+        {
+            while (InternManager.Instance == null
+                    || IdentityManager.Instance == null)
+            {
+                Debug.Log($"InternManager.Instance ({InternManager.Instance}), IdentityManager.Instance ({IdentityManager.Instance}),");
+                yield break;
+            }
+
+            LoadAllDataAndSync();
+        }
+
         /// <summary>
         /// Load data into managers from save data
         /// </summary>
-        public void LoadAllDataFromSave()
+        private void LoadAllDataAndSync()
         {
             InternManager.Instance.LandingStatusAllowed = !Save.LandingStatusAborted;
             PluginLoggerHook.LogDebug?.Invoke($"Loaded from save : Landing status allowed : {InternManager.Instance.LandingStatusAllowed}");
@@ -170,6 +187,11 @@ namespace LethalInternship.Core.Managers
                                         identitySaveFile.Inventory?.GetItemIDs(),
                                         identitySaveFile.AutoDefense);
                 PluginLoggerHook.LogDebug?.Invoke($"Loaded and updated identity from save : {identity.ToString()}");
+            }
+
+            if (!this.IsServer && !this.IsHost)
+            {
+                SyncCurrentValuesServerRpc(this.NetworkManager.LocalClientId);
             }
         }
 

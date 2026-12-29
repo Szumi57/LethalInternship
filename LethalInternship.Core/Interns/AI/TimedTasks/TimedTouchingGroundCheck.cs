@@ -64,6 +64,7 @@ namespace LethalInternship.Core.Interns.AI.TimedTasks
             {
                 isTouchingGround = true;
                 groundHitColliderName = groundHit.collider.name;
+                //Debug.Log($"{groundHit.collider.name} {groundHit.collider.transform.parent?.name} {groundHit.collider.transform.parent?.parent?.name}");
             }
             else
             {

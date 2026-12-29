@@ -17,6 +17,7 @@ namespace LethalInternship.Core.Managers
         #region Items global
 
         private TimedGetGrabbableObjectsList getGrabbableObjectsListTimed = null!;
+        private readonly Dictionary<int, DepositItemsDesk> depositDesks = new Dictionary<int, DepositItemsDesk>();
 
         /// <summary>
         /// Dictionnary of the recently dropped object on the ground.
@@ -338,6 +339,24 @@ namespace LethalInternship.Core.Managers
                 return true;
 
             return false;
+        }
+
+        public DepositItemsDesk? GetDepositItemsDesk()
+        {
+            int moonId = StartOfRound.Instance.currentLevel.levelID;
+            if (depositDesks.TryGetValue(moonId, out DepositItemsDesk desk)
+                && desk != null)
+            {
+                return desk;
+            }
+
+            DepositItemsDesk? foundDesk = FindObjectOfType<DepositItemsDesk>();
+            if (foundDesk == null)
+                return null;
+
+            depositDesks[moonId] = foundDesk;
+
+            return foundDesk;
         }
 
         #endregion

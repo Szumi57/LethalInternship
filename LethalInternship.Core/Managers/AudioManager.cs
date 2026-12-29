@@ -152,14 +152,18 @@ namespace LethalInternship.Core.Managers
             audioSource.volume = 0;
             audioSource.Play();
 
-            while (audioSource.volume < volumeMax)
+            while (audioSource != null
+                    && audioSource.volume < volumeMax)
             {
                 audioSource.volume += startVolume * Time.deltaTime / fadeTime;
 
                 yield return null;
             }
 
-            audioSource.volume = volumeMax;
+            if (audioSource != null)
+            {
+                audioSource.volume = volumeMax;
+            }
         }
 
         public void FadeOutAndStopAudio(AudioSource audioSource, float fadeTime)
@@ -178,7 +182,8 @@ namespace LethalInternship.Core.Managers
             // https://discussions.unity.com/t/fade-out-audio-source/585912/6
             float startVolume = audioSource.volume;
 
-            while (audioSource.volume > 0)
+            while (audioSource != null
+                   && audioSource.volume > 0)
             {
                 if (audioSource == null
                     || !audioSource.isPlaying)
@@ -191,8 +196,11 @@ namespace LethalInternship.Core.Managers
                 yield return null;
             }
 
-            audioSource.Stop();
-            audioSource.volume = startVolume;
+            if (audioSource != null)
+            {
+                audioSource.Stop();
+                audioSource.volume = startVolume;
+            }
         }
     }
 }

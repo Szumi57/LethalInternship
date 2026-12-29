@@ -88,7 +88,6 @@ namespace LethalInternship.Core.Interns
         public TimedUpdateBillboardLookAtCheck UpdateBillboardLookAtTimedCheck = null!;
 
         public List<PlayerPhysicsRegion> currentInternPhysicsRegions = new List<PlayerPhysicsRegion>();
-
         //Audio
         private OccludeAudio occludeAudioComponent = null!;
         private AudioLowPassFilter audioLowPassFilterComponent = null!;
@@ -123,6 +122,9 @@ namespace LethalInternship.Core.Interns
         private Vector3 walkForce;
         private bool isFallingNoJump;
         private int previousFootstepClip;
+
+        private Vector3 lastPosition;
+        public float Speed { get; private set; }
 
         private Dictionary<string, bool> dictAnimationBoolPerItem = new Dictionary<string, bool>();
 
@@ -763,7 +765,6 @@ namespace LethalInternship.Core.Interns
             }
 
             PlayerSlidingTimer = 0f;
-            NearEntitiesPushVector = Vector3.zero;
 
             // Move
             moveVector = vector2;
@@ -955,6 +956,8 @@ namespace LethalInternship.Core.Interns
             //{
             //    PluginLoggerHook.LogDebug?.Invoke($"layer {i}, {Npc.playerBodyAnimator.GetCurrentAnimatorStateInfo(i).fullPathHash}");
             //}
+            bool isSpeedSprinting = Speed > 3f;
+            bool isSpeedWalking = Speed > 0.5f;
 
             updatePlayerAnimationsInterval += Time.deltaTime;
             if (Npc.inSpecialInteractAnimation || updatePlayerAnimationsInterval > 0.14f)
@@ -965,7 +968,7 @@ namespace LethalInternship.Core.Interns
                 // Layer 0
                 if (Npc.isCrouching)
                 {
-                    if (IsWalking)
+                    if (isSpeedWalking)
                     {
                         animationHashLayers[0] = Const.CROUCHING_WALKING_STATE_HASH;
                     }
@@ -974,11 +977,11 @@ namespace LethalInternship.Core.Interns
                         animationHashLayers[0] = Const.CROUCHING_IDLE_STATE_HASH;
                     }
                 }
-                else if (Npc.isSprinting)
+                else if (isSpeedSprinting) // Sprint
                 {
                     animationHashLayers[0] = Const.SPRINTING_STATE_HASH;
                 }
-                else if (IsWalking)
+                else if (isSpeedWalking)
                 {
                     animationHashLayers[0] = Const.WALKING_STATE_HASH;
                 }
@@ -1007,13 +1010,14 @@ namespace LethalInternship.Core.Interns
 
             if (ShouldAnimate())
             {
-                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_WALKING) != IsWalking)
+                // Need for the 2 to be true in order to sprint
+                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_WALKING) != isSpeedWalking)
                 {
-                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_WALKING, IsWalking);
+                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_WALKING, isSpeedWalking);
                 }
-                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING) != Npc.isSprinting)
+                if (Npc.playerBodyAnimator.GetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING) != isSpeedSprinting)
                 {
-                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING, Npc.isSprinting);
+                    Npc.playerBodyAnimator.SetBool(Const.PLAYER_ANIMATION_BOOL_SPRINTING, isSpeedSprinting);
                 }
             }
             else
@@ -1176,47 +1180,39 @@ namespace LethalInternship.Core.Interns
         /// </summary>
         private void UpdateSinkingEffects()
         {
-            StartOfRound instanceSOR = StartOfRound.Instance;
-
-            if (Npc.sinkingValue > 0)
+            if (Npc.sinkingValue > 0
+                && InternAIController.IsClientOwnerOfIntern())
             {
-                Npc.meshContainer.position = Vector3.Lerp(Npc.transform.position, Npc.transform.position - Vector3.up * 2.8f, instanceSOR.playerSinkingCurve.Evaluate(Npc.sinkingValue));
-            }
-            else
-            {
-                Npc.meshContainer.position = Npc.transform.position;
+                Npc.meshContainer.position = Vector3.Lerp(Npc.transform.position,
+                                                          Npc.transform.position - Vector3.up * 2.8f,
+                                                          StartOfRound.Instance.playerSinkingCurve.Evaluate(Npc.sinkingValue));
             }
 
             if (Npc.isSinking && !Npc.inSpecialInteractAnimation && Npc.inAnimationWithEnemy == null)
             {
-                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue + Time.deltaTime * Npc.sinkingSpeedMultiplier, 0f, 1f);
+                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue + Time.deltaTime * Npc.sinkingSpeedMultiplier, 0f, 0.70f);
             }
             else
             {
-                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue - Time.deltaTime * 0.75f, 0f, 1f);
+                Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue - Time.deltaTime * 0.75f, 0f, 0.70f);
             }
-            if (Npc.sinkingValue > 0.73f || Npc.isUnderwater)
+            if (Npc.sinkingValue > 0.73f)
             {
-                if (!wasUnderwaterLastFrame)
-                {
-                    wasUnderwaterLastFrame = true;
-                    Npc.waterBubblesAudio.Play();
-                }
                 Npc.voiceMuffledByEnemy = true;
                 Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
                 occludeAudioComponent.overridingLowPass = true;
                 occludeAudioComponent.lowPassOverride = 600f;
                 Npc.waterBubblesAudio.volume = Mathf.Clamp(Npc.currentVoiceChatAudioSource.volume, 0f, 1f);
             }
-            else if (wasUnderwaterLastFrame)
+            else if (Npc.waterBubblesAudio.volume > 0f
+                    && Npc.sinkingValue < 0.70f
+                    && Npc.sinkingValue > 0.68f)
             {
-                Npc.waterBubblesAudio.Stop();
-                wasUnderwaterLastFrame = false;
                 Npc.voiceMuffledByEnemy = false;
-            }
-            else
-            {
                 Npc.statusEffectAudio.volume = 1f;
+                Npc.waterBubblesAudio.volume = 0f;
+                Npc.waterBubblesAudio.Stop();
+                occludeAudioComponent.overridingLowPass = false;
             }
         }
         /// <summary>
@@ -1292,6 +1288,24 @@ namespace LethalInternship.Core.Interns
                 exhaustionEffectLerp = 0f;
             }
             Npc.playerBodyAnimator.SetFloat(Const.PLAYER_ANIMATION_FLOAT_TIREDAMOUNT, exhaustionEffectLerp);
+        }
+
+        private float speedSmoothVelocity;
+        private void UpdateSpeed()
+        {
+            Vector3 currentPosition = Npc.transform.localPosition;
+            Vector3 velocity = (currentPosition - lastPosition) / Time.deltaTime;
+
+            Vector3 horizontalVelocity = Vector3.ProjectOnPlane(velocity, Vector3.up);
+            float targetSpeed = horizontalVelocity.magnitude;
+
+            Speed = Mathf.SmoothDamp(
+                Speed,
+                targetSpeed,
+                ref speedSmoothVelocity,
+                0.15f);
+
+            lastPosition = currentPosition;
         }
 
         #endregion
@@ -1579,6 +1593,8 @@ namespace LethalInternship.Core.Interns
 
         #endregion
 
+        private float syncPosTimer;
+        private const float syncPosTimerInterval = 0.35f;
         /// <summary>
         /// LateUpdate called from <see cref="PlayerControllerBPatch.LateUpdate_PreFix"><c>PlayerControllerBPatch.LateUpdate_PreFix</c></see> 
         /// instead of the real LateUpdate from <c>PlayerControllerB</c>.
@@ -1594,127 +1610,149 @@ namespace LethalInternship.Core.Interns
             Npc.previousElevatorPosition = Npc.playersManager.elevatorTransform.position;
 
             if (NetworkManager.Singleton == null)
-            {
                 return;
-            }
 
             UpdateBillboard();
-
-            // Physics regions
-            //int priority = 0;
-            //Transform? transform = null;
-            //for (int i = 0; i < CurrentInternPhysicsRegions.Count; i++)
-            //{
-            //    if (CurrentInternPhysicsRegions[i].priority > priority)
-            //    {
-            //        priority = CurrentInternPhysicsRegions[i].priority;
-            //        transform = CurrentInternPhysicsRegions[i].physicsTransform;
-            //    }
-            //}
-            //if (Npc.isInElevator && priority <= 0)
-            //{
-            //    transform = null;
-            //}
-            //Npc.physicsParent = transform;
-
-            //if (Npc.physicsParent != null)
-            //{
-            //    ReParentNotSpawnedTransform(Npc.physicsParent);
-            //}
-            //else
-            //{
-            //    if (Npc.isInElevator)
-            //    {
-            //        ReParentNotSpawnedTransform(Npc.playersManager.elevatorTransform);
-            //        if (!InternAIController.AreHandsFree())
-            //        {
-            //            Npc.SetItemInElevator(Npc.isInHangarShipRoom, Npc.isInElevator, InternAIController.HeldItem);
-            //        }
-            //    }
-            //    else
-            //    {
-            //        if (!IsControllerInCruiser)
-            //        {
-            //            ReParentNotSpawnedTransform(Npc.playersManager.playersContainer);
-            //        }
-            //    }
-            //}
 
             // Health regen
             InternAIController.HealthRegen();
 
-            if (InternAIController.IsClientOwnerOfIntern())
+            // Physics regions
+            int priority = 0;
+            Transform? transform = null;
+            NetworkObject? networkObject = null;
+            for (int i = 0; i < CurrentInternPhysicsRegions.Count; i++)
             {
-                InternRotationAndLookUpdate();
-
-                if (Npc.isPlayerControlled && !Npc.isPlayerDead)
+                if (CurrentInternPhysicsRegions[i].priority > priority)
                 {
-                    if (GameNetworkManager.Instance != null)
-                    {
-                        float distMaxBeforeUpdating;
-                        if (Npc.inSpecialInteractAnimation)
-                        {
-                            distMaxBeforeUpdating = 0.06f;
-                        }
-                        else if (IsRealPlayerClose(Npc.transform.position, 10f))
-                        {
-                            distMaxBeforeUpdating = 0.1f;
-                        }
-                        else
-                        {
-                            distMaxBeforeUpdating = 0.24f;
-                        }
+                    priority = CurrentInternPhysicsRegions[i].priority;
+                    transform = CurrentInternPhysicsRegions[i].physicsTransform;
+                    networkObject = CurrentInternPhysicsRegions[i].parentNetworkObject;
+                }
+            }
+            if (Npc.isInElevator && priority <= 0)
+            {
+                transform = null;
+            }
+            Npc.physicsParent = transform;
 
-                        if ((Npc.oldPlayerPosition - Npc.transform.localPosition).sqrMagnitude > distMaxBeforeUpdating * distMaxBeforeUpdating
-                            || UpdatePositionForNewlyJoinedClient)
-                        {
-                            UpdatePositionForNewlyJoinedClient = false;
-                            if (!Npc.playersManager.newGameIsLoading)
-                            {
-                                InternAIController.SyncUpdateInternPosition(Npc.thisPlayerBody.localPosition, Npc.isInElevator, Npc.isInHangarShipRoom, Npc.isExhausted, IsTouchingGround);
-                                Npc.serverPlayerPosition = Npc.transform.localPosition;
-                                Npc.oldPlayerPosition = Npc.serverPlayerPosition;
-                            }
-                        }
+            if (Npc.physicsParent != null
+                && Npc.physicsParent != Npc.lastSyncedPhysicsParent)
+            {
+                Npc.lastSyncedPhysicsParent = Npc.physicsParent;
+                Npc.transform.SetParent(Npc.physicsParent);
+                Debug.Log($"+ intern {Npc.playerUsername} reparent to physicsParent {Npc.physicsParent.name}");
+            }
+            else
+            {
+                if (Npc.lastSyncedPhysicsParent != null)
+                {
+                    Npc.lastSyncedPhysicsParent = null;
+                    Npc.transform.SetParent(Npc.playersManager.playersContainer);
+                    Debug.Log($"- intern {Npc.playerUsername} reparent to playersContainer, physicsParent null");
+                }
 
-                        if (grabbedObjectValidated)
-                        {
-                            InternAIController.UpdateItemOffsetsWhileHeld();
-                        }
-                    }
-
-                    float num2 = 1f;
-                    //if (Npc.drunkness > 0.02f)
+                // In ship ?
+                if (Npc.isInElevator
+                    && Npc.transform.parent != Npc.playersManager.elevatorTransform)
+                {
+                    Npc.transform.SetParent(Npc.playersManager.elevatorTransform);
+                    Debug.Log($"+ intern {Npc.playerUsername} reparent to elevatorTransform");
+                }
+                else if (!Npc.isInElevator
+                        && Npc.transform.parent == Npc.playersManager.elevatorTransform)
+                {
+                    Npc.transform.SetParent(Npc.playersManager.playersContainer);
+                    Debug.Log($"- intern {Npc.playerUsername} reparent to playersContainer, not in elevator");
+                    //if (!IsControllerInCruiser)
                     //{
-                    //    num2 *= Mathf.Abs(StartOfRound.Instance.drunknessSpeedEffect.Evaluate(Npc.drunkness) - 1.25f);
+                    //    ReParentNotSpawnedTransform(Npc.playersManager.playersContainer);
                     //}
-                    if (Npc.isSprinting)
+                }
+            }
+
+            if (!InternAIController.IsClientOwnerOfIntern())
+                return;
+
+            syncPosTimer += Time.deltaTime;
+
+            //
+            InternRotationAndLookUpdate();
+
+            if (Npc.isPlayerControlled && !Npc.isPlayerDead)
+            {
+                if (GameNetworkManager.Instance != null)
+                {
+                    float distMaxBeforeUpdating;
+                    if (Npc.inSpecialInteractAnimation
+                        || StartOfRound.Instance.shipIsLeaving
+                        || !StartOfRound.Instance.shipHasLanded)
                     {
-                        // Cut exhaustion for now
-                        //Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * Npc.carryWeight * num2, 0f, 1f);
+                        distMaxBeforeUpdating = 0.06f;
                     }
-                    //else if (Npc.isMovementHindered > 0)
-                    //{
-                    //    if (IsWalking)
-                    //    {
-                    //        Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * num2 * 0.5f, 0f, 1f);
-                    //    }
-                    //}
+                    else if (IsRealPlayerClose(Npc.transform.position, 10f))
+                    {
+                        distMaxBeforeUpdating = 0.1f;
+                    }
                     else
                     {
-                        //if (!IsWalking)
-                        //{
-                        Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 4f) * num2, 0f, 1f);
-                        //}
-                        //else
-                        //{
-                        //    Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 9f) * num2, 0f, 1f);
-                        //}
-                        //if (Npc.isExhausted && Npc.sprintMeter > 0.2f)
-                        //{
-                        //    Npc.isExhausted = false;
-                        //}
+                        distMaxBeforeUpdating = 0.24f;
                     }
+
+                    if (syncPosTimer >= syncPosTimerInterval
+                        || (Npc.oldPlayerPosition - Npc.transform.position).sqrMagnitude > distMaxBeforeUpdating * distMaxBeforeUpdating)
+                    {
+                        syncPosTimer = 0f;
+                        if (!Npc.playersManager.newGameIsLoading)
+                        {
+                            InternAIController.SyncUpdateInternPosition(Npc.thisPlayerBody.localPosition,
+                                                                        meshPos: npc.meshContainer.transform.position,
+                                                                        inElevator: Npc.isInElevator,
+                                                                        inShipRoom: Npc.isInHangarShipRoom,
+                                                                        Npc.isExhausted,
+                                                                        IsTouchingGround);
+                            Npc.serverPlayerPosition = Npc.transform.position;
+                            Npc.oldPlayerPosition = Npc.serverPlayerPosition;
+                        }
+                    }
+
+                    if (grabbedObjectValidated)
+                    {
+                        InternAIController.UpdateItemOffsetsWhileHeld();
+                    }
+                }
+
+                float num2 = 1f;
+                //if (Npc.drunkness > 0.02f)
+                //{
+                //    num2 *= Mathf.Abs(StartOfRound.Instance.drunknessSpeedEffect.Evaluate(Npc.drunkness) - 1.25f);
+                //}
+                if (Npc.isSprinting)
+                {
+                    // Cut exhaustion for now
+                    //Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * Npc.carryWeight * num2, 0f, 1f);
+                }
+                //else if (Npc.isMovementHindered > 0)
+                //{
+                //    if (IsWalking)
+                //    {
+                //        Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter - Time.deltaTime / Npc.sprintTime * num2 * 0.5f, 0f, 1f);
+                //    }
+                //}
+                else
+                {
+                    //if (!IsWalking)
+                    //{
+                    Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 4f) * num2, 0f, 1f);
+                    //}
+                    //else
+                    //{
+                    //    Npc.sprintMeter = Mathf.Clamp(Npc.sprintMeter + Time.deltaTime / (Npc.sprintTime + 9f) * num2, 0f, 1f);
+                    //}
+                    //if (Npc.isExhausted && Npc.sprintMeter > 0.2f)
+                    //{
+                    //    Npc.isExhausted = false;
+                    //}
                 }
             }
             //if (!Npc.inSpecialInteractAnimation && Npc.localArmsMatchCamera)
@@ -1722,26 +1760,8 @@ namespace LethalInternship.Core.Interns
             //    Npc.localArmsTransform.position = Npc.cameraContainerTransform.transform.position + Npc.gameplayCamera.transform.up * -0.5f;
             //    Npc.playerModelArmsMetarig.rotation = Npc.localArmsRotationTarget.rotation;
             //}
-        }
 
-        public void ReParentNotSpawnedTransform(Transform newParent)
-        {
-            if (Npc.transform.parent != newParent)
-            {
-                foreach (NetworkObject networkObject in Npc.GetComponentsInChildren<NetworkObject>())
-                {
-                    networkObject.AutoObjectParentSync = false;
-                }
-
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} ReParent parent before {Npc.transform.parent}");
-                Npc.transform.parent = newParent;
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} ReParent parent after {Npc.transform.parent}");
-
-                foreach (NetworkObject networkObject in Npc.GetComponentsInChildren<NetworkObject>())
-                {
-                    networkObject.AutoObjectParentSync = true;
-                }
-            }
+            UpdateSpeed();
         }
 
         public bool CheckConditionsForSinkingInQuicksandIntern()
@@ -1774,6 +1794,7 @@ namespace LethalInternship.Core.Interns
             if (Npc.currentFootstepSurfaceIndex != 1
                 && Npc.currentFootstepSurfaceIndex != 4
                 && Npc.currentFootstepSurfaceIndex != 8
+                && Npc.currentFootstepSurfaceIndex != 7
                 && (!Npc.isInsideFactory || Npc.currentFootstepSurfaceIndex != 5))
             {
                 return false;
@@ -2323,42 +2344,122 @@ namespace LethalInternship.Core.Interns
             {
                 return;
             }
-            if (Npc.underwaterCollider != null
-                && Npc.underwaterCollider.bounds.Contains(Npc.gameplayCamera.transform.position))
+
+            if (Npc.sinkingValue <= 0) // Not in sinking state
             {
-                setFaceUnderwater = true;
-                Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
-                drowningTimer -= Time.deltaTime / 10f;
-                if (drowningTimer < 0f)
+                if (Npc.underwaterCollider != null)
                 {
-                    setFaceUnderwater = false;
-                    drowningTimer = 1f;
-                    PluginLoggerHook.LogDebug?.Invoke($"SyncKillIntern from drowning for LOCAL client #{Npc.NetworkManager.LocalClientId}, intern object: Intern #{Npc.playerClientId}");
-                    Npc.KillPlayer(Vector3.zero, spawnBody: true, CauseOfDeath.Drowning, 0, default);
+                    Bounds waterBounds = Npc.underwaterCollider.bounds;
+                    float waterSurfaceY = waterBounds.max.y;
+                    float headY = Npc.gameplayCamera.transform.position.y + (Npc.transform.position.y - Npc.meshContainer.position.y);
+
+                    // hysteresis
+                    if (!Npc.isUnderwater
+                        && waterBounds.Contains(Npc.gameplayCamera.transform.position))
+                    {
+                        Npc.isUnderwater = true;
+                    }
+                    if (Npc.isUnderwater
+                        && headY > waterSurfaceY + 0.3f)
+                    {
+                        Npc.isUnderwater = false;
+                    }
+                    SetEffectsUnderwater(underwater: Npc.isUnderwater);
+
+                    // Keep head over water
+                    if (Npc.isUnderwater)
+                    {
+                        float headOffset = 0.3f;
+                        float sinking = Mathf.Max(0f, waterSurfaceY - headY + headOffset);
+                        Vector3 targetPosition = Npc.transform.position + Vector3.up * sinking;
+
+                        Npc.meshContainer.position = Vector3.Lerp(
+                            Npc.meshContainer.position,
+                            targetPosition,
+                            Time.deltaTime * 3f);
+                    }
+                    else
+                    {
+                        Npc.meshContainer.position = Vector3.Lerp(
+                            Npc.meshContainer.position,
+                            Npc.transform.position,
+                            Time.deltaTime * 3f);
+                    }
                 }
+                else if (wasUnderwaterLastFrame)
+                {
+                    Npc.statusEffectAudio.volume = 1f;
+                    wasUnderwaterLastFrame = false;
+                    Npc.voiceMuffledByEnemy = false;
+                    Npc.isUnderwater = false;
+                }
+            }
+
+            // No drowning
+            //if (Npc.underwaterCollider != null
+            //    && Npc.underwaterCollider.bounds.Contains(Npc.gameplayCamera.transform.position))
+            //{
+            //    setFaceUnderwater = true;
+            //    Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
+            //    drowningTimer -= Time.deltaTime / 10f;
+            //    if (drowningTimer < 0f)
+            //    {
+            //        setFaceUnderwater = false;
+            //        drowningTimer = 1f;
+            //        PluginLoggerHook.LogDebug?.Invoke($"SyncKillIntern from drowning for LOCAL client #{Npc.NetworkManager.LocalClientId}, intern object: Intern #{Npc.playerClientId}");
+            //        Npc.KillPlayer(Vector3.zero, spawnBody: true, CauseOfDeath.Drowning, 0, default);
+            //    }
+            //}
+            //else
+            //{
+            //    setFaceUnderwater = false;
+            //    Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 1f, 4f * Time.deltaTime);
+            //    drowningTimer = Mathf.Clamp(drowningTimer + Time.deltaTime, 0.1f, 1f);
+            //}
+
+            //syncUnderwaterInterval -= Time.deltaTime;
+            //if (syncUnderwaterInterval <= 0f)
+            //{
+            //    syncUnderwaterInterval = 0.5f;
+            //    if (setFaceUnderwater && !Npc.isUnderwater)
+            //    {
+            //        Npc.isUnderwater = true;
+            //        InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
+            //        return;
+            //    }
+            //    else if (!setFaceUnderwater && Npc.isUnderwater)
+            //    {
+            //        Npc.isUnderwater = false;
+            //        InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
+            //        return;
+            //    }
+            //}
+        }
+
+        private void SetEffectsUnderwater(bool underwater)
+        {
+            if (underwater)
+            {
+                if (!wasUnderwaterLastFrame)
+                {
+                    wasUnderwaterLastFrame = true;
+                    Npc.waterBubblesAudio.Play();
+                }
+                Npc.voiceMuffledByEnemy = true;
+                Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
+                occludeAudioComponent.overridingLowPass = true;
+                occludeAudioComponent.lowPassOverride = 600f;
+                Npc.waterBubblesAudio.volume = Mathf.Clamp(Npc.currentVoiceChatAudioSource.volume, 0f, 1f);
             }
             else
             {
-                setFaceUnderwater = false;
-                Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 1f, 4f * Time.deltaTime);
-                drowningTimer = Mathf.Clamp(drowningTimer + Time.deltaTime, 0.1f, 1f);
-            }
-
-            syncUnderwaterInterval -= Time.deltaTime;
-            if (syncUnderwaterInterval <= 0f)
-            {
-                syncUnderwaterInterval = 0.5f;
-                if (setFaceUnderwater && !Npc.isUnderwater)
+                Npc.waterBubblesAudio.Stop();
+                if (wasUnderwaterLastFrame)
                 {
-                    Npc.isUnderwater = true;
-                    InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
-                    return;
-                }
-                else if (!setFaceUnderwater && Npc.isUnderwater)
-                {
-                    Npc.isUnderwater = false;
-                    InternAIController.SyncSetFaceUnderwaterServerRpc(Npc.isUnderwater);
-                    return;
+                    wasUnderwaterLastFrame = false;
+                    Npc.statusEffectAudio.volume = 1f;
+                    occludeAudioComponent.overridingLowPass = false;
+                    Npc.voiceMuffledByEnemy = false;
                 }
             }
         }

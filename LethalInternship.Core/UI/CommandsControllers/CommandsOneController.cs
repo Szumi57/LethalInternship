@@ -2,6 +2,7 @@
 using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.CommandsControllers.Suits;
 using LethalInternship.Core.UI.Others;
+using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
@@ -20,14 +21,6 @@ namespace LethalInternship.Core.UI.CommandsControllers
         public TextMeshProUGUI UIInputDescription = null!;
         public TextMeshProUGUI ModNamePanelDescription = null!;
 
-        // Panels
-        public GameObject QuickCommandsPanelUI = null!;
-        public GameObject PointerCommandsPanelUI = null!;
-        public GameObject AutoDefenseCommandsPanelUI = null!;
-        public GameObject CarryBehaviourCommandsPanelUI = null!;
-        public GameObject GotoCommandsPanelUI = null!;
-        public GameObject ScavengeCommandsPanelUI = null!;
-
         public GameObject ControllerFirstElement = null!;
 
         public ButtonSelectSuit ButtonSelectSuit = null!;
@@ -38,6 +31,8 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
         private IRefreshableUI[] refreshables = null!;
         private IVisibilityUI[] visibilityUIs = null!;
+        private CommandUIContext currentUIcontext;
+        private bool initialized;
 
         private InputAction inputActionInteract = null!;
         private InputAction inputActionDiscard = null!;
@@ -124,6 +119,8 @@ namespace LethalInternship.Core.UI.CommandsControllers
             }
             UIManager.Instance.UpdateLastSelectedUI(null);
             EventSystem.current.SetSelectedGameObject(null);
+
+            initialized = false;
             CoroutineUpdateCommandsUI = StartCoroutine(UpdateCommandsUI());
 
             // Refresh UI
@@ -138,12 +135,8 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
             yield return null;
 
-            StartOfRound instanceSOR = StartOfRound.Instance;
+            StartOfRound sor = StartOfRound.Instance;
 
-            bool? previousManagingIntern = null;
-            bool? previousVehicleAvailable = null;
-            bool? previousGatheringPointSet = null;
-            bool? previousRestrictedLocation = null;
             bool? previousController = null;
 
             while (enabled)
@@ -153,34 +146,41 @@ namespace LethalInternship.Core.UI.CommandsControllers
                 bool vehicleAvailable = InternManager.Instance.VehicleController != null;
                 bool gatheringPointSet = InternManager.Instance.GatheringPoint != null;
 
-                bool restrictedLocation = instanceSOR.inShipPhase
-                                || instanceSOR.shipIsLeaving
-                                || InternManager.Instance.IsCurrentMoonCompanyMoon();
+                bool restrictedLocation = !sor.inShipPhase && (sor.shipIsLeaving || !sor.shipHasLanded);
+
+                bool inShipPhase = sor.inShipPhase;
+                bool sellingLocation = InternManager.Instance.CanSellInCurrentMoon();
+                CommandUIMode mode;
+                if (inShipPhase)
+                    mode = CommandUIMode.InSpace;
+                else if (sellingLocation)
+                    mode = CommandUIMode.OnSellingMoon;
+                else
+                    mode = CommandUIMode.OnMoon;
+
+                CommandUIContext newUIcontext = new CommandUIContext(
+                    mode,
+                    CommandUILayout.Full,
+                    managingIntern,
+                    vehicleAvailable,
+                    gatheringPointSet,
+                    restrictedLocation);
 
                 bool usingController = InputManager.Instance.IsUsingController;
                 CheckActiveSelectedUI(usingController);
 
-                bool stateChanged = managingIntern != previousManagingIntern
-                                    || vehicleAvailable != previousVehicleAvailable
-                                    || gatheringPointSet != previousGatheringPointSet
-                                    || restrictedLocation != previousRestrictedLocation
+                bool stateChanged = !initialized
+                                    || !currentUIcontext.Equals(newUIcontext)
                                     || usingController != previousController
                                     || (usingController && EventSystem.current.currentSelectedGameObject == null);
 
                 if (stateChanged)
                 {
-                    previousManagingIntern = managingIntern;
-                    previousVehicleAvailable = vehicleAvailable;
-                    previousGatheringPointSet = gatheringPointSet;
-                    previousRestrictedLocation = restrictedLocation;
+                    currentUIcontext = newUIcontext;
                     previousController = usingController;
+                    initialized = true;
 
-                    UpdateCommandsInteractability(
-                        managingIntern,
-                        vehicleAvailable,
-                        gatheringPointSet,
-                        restrictedLocation
-                    );
+                    ApplyUIState(currentUIcontext);
 
                     UpdateUIMessage(usingController);
                     UpdateActiveSelectedUI(usingController);
@@ -190,58 +190,13 @@ namespace LethalInternship.Core.UI.CommandsControllers
             }
         }
 
-        private void UpdateCommandsInteractability(bool managingIntern,
-                                                    bool vehicleAvailable,
-                                                    bool gatheringPointSet,
-                                                    bool restrictedLocation)
+        private void ApplyUIState(CommandUIContext context)
         {
-            if (DebugConst.ALLOW_COMMANDS_ALWAYS)
+            foreach (IVisibilityUI ui in visibilityUIs)
             {
-                foreach (var ui in visibilityUIs)
-                    ui.SetInteractable(true);
-
-                return;
+                CommandUIResult result = CommandUIRules.Evaluate(ui, context);
+                ui.ApplyState(result);
             }
-
-            if (!managingIntern)
-            {
-                foreach (var uiElement in visibilityUIs)
-                {
-                    uiElement.SetInteractable(false, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NO_INTERNS_TO_MANAGE);
-                }
-
-                return;
-            }
-
-            foreach (var uiElement in visibilityUIs)
-            {
-                uiElement.SetInteractable(true);
-
-                switch (uiElement.GroupUI)
-                {
-                    case EnumUIGroups.VehicleGroupButtons:
-                        uiElement.SetInteractable(vehicleAvailable, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NO_CRUISER);
-                        break;
-                    case EnumUIGroups.GatheringPointGroupButtons:
-                        uiElement.SetInteractable(gatheringPointSet, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NO_GATHERINGPOINT);
-                        break;
-                }
-
-                if (restrictedLocation && !CanUseInRestrictedLocation(uiElement.GroupUI))
-                {
-                    uiElement.SetInteractable(false, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NOT_IN_SPACE);
-                }
-            }
-        }
-
-        private static bool CanUseInRestrictedLocation(EnumUIGroups group)
-        {
-            return group == EnumUIGroups.ItemsList
-                || group == EnumUIGroups.SuitMenu
-                || group == EnumUIGroups.AutoDefenseButton
-                || group == EnumUIGroups.NavigationGroupButtons
-                || group == EnumUIGroups.Close
-                || group == EnumUIGroups.CarryItemBehaviourButton;
         }
 
         private void UpdateUIMessage(bool usingController)

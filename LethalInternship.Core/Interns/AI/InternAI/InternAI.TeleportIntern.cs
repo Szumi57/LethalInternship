@@ -171,7 +171,7 @@ namespace LethalInternship.Core.Interns.AI
                 {
                     // Attach intern to vehicle
                     PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} enters vehicle");
-                    ReParentIntern(vehicleController.transform);
+                    Npc.transform.SetParent(vehicleController.transform);
                 }
 
                 StopSinkingState();
@@ -179,7 +179,7 @@ namespace LethalInternship.Core.Interns.AI
             else
             {
                 PluginLoggerHook.LogDebug?.Invoke($"{NpcController.Npc.playerUsername} exits vehicle");
-                ReParentIntern(NpcController.Npc.playersManager.playersContainer);
+                Npc.transform.SetParent(NpcController.Npc.playersManager.playersContainer);
             }
         }
 

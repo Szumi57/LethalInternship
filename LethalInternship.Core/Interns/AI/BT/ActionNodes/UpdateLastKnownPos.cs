@@ -1,4 +1,6 @@
 ﻿using LethalInternship.Core.BehaviorTree;
+using LethalInternship.Core.Managers;
+using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 
 namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 {
@@ -8,11 +10,27 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         {
             InternAI ai = context.InternAI;
 
+            if (ai.targetPlayer == null)
+            {
+                PluginLoggerHook.LogError?.Invoke($"{ai.Npc.playerUsername} UpdateLastKnownPos no target player assigned");
+                return BehaviourTreeStatus.Failure;
+            }
+
             if (true/*!PluginRuntimeProvider.Context.Config.CanLosePlayer*/)
             {
                 context.TargetLastKnownPosition = ai.targetPlayer.transform.position;
-                return BehaviourTreeStatus.Success;
             }
+
+            if (ai.targetPlayer.inVehicleAnimation
+                && InternManager.Instance.VehicleController != null)
+            {
+                context.SetDestination(transform: InternManager.Instance.VehicleController.transform);
+            }
+            else
+            {
+                context.SetDestination(transform: ai.targetPlayer.transform);
+            }
+            return BehaviourTreeStatus.Success;
 
             //float sqrHorizontalDistanceWithTarget = Vector3.Scale(ai.targetPlayer.transform.position - ai.NpcController.Npc.transform.position, new Vector3(1, 0, 1)).sqrMagnitude;
             //float sqrVerticalDistanceWithTarget = Vector3.Scale(ai.targetPlayer.transform.position - ai.NpcController.Npc.transform.position, new Vector3(0, 1, 0)).sqrMagnitude;

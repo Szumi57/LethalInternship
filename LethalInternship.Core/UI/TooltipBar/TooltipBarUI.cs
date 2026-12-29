@@ -10,6 +10,8 @@ namespace LethalInternship.Core.UI.TooltipBar
 {
     public class TooltipBarUI : MonoBehaviour
     {
+        public static System.Action<bool>? OnHold = null!;
+
         public CanvasGroup CanvasGroup = null!;
         public TMP_Text Text = null!;
         public Image icon = null!;
@@ -20,7 +22,7 @@ namespace LethalInternship.Core.UI.TooltipBar
         private RectTransform content = null!;
 
         private Vector2 offset = new Vector2(4f, 14f);
-        private float showDelay = 0.7f;
+        private float showDelay = 0.3f;
 
         private Coroutine showRoutine = null!;
         private Coroutine holdRoutine = null!;
@@ -108,7 +110,7 @@ namespace LethalInternship.Core.UI.TooltipBar
 
         public void RequestShow(string message, Sprite iconSprite = null!)
         {
-            CancelAll();
+            CancelShow();
             showRoutine = StartCoroutine(ShowAfterDelay(message, iconSprite));
         }
 
@@ -149,13 +151,17 @@ namespace LethalInternship.Core.UI.TooltipBar
 
         public void StartHold(float duration, System.Action onComplete)
         {
+            OnHold?.Invoke(true);
             holdRoutine = StartCoroutine(HoldRoutine(duration, onComplete));
         }
 
         public void StopHold()
         {
             if (holdRoutine != null)
+            {
+                OnHold?.Invoke(false);
                 StopCoroutine(holdRoutine);
+            }
 
             holdFill.fillAmount = 0f;
             holdFill.transform.parent.gameObject.SetActive(false);
@@ -184,6 +190,11 @@ namespace LethalInternship.Core.UI.TooltipBar
             CanvasGroup.alpha = 0f;
             holdFill.fillAmount = 0f;
             holdFill.transform.parent.gameObject.SetActive(false);
+        }
+
+        void CancelShow()
+        {
+            if (showRoutine != null) { StopCoroutine(showRoutine); }
         }
 
         void CancelAll()

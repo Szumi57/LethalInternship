@@ -13,7 +13,6 @@ namespace LethalInternship.Core.Interns.AI
 {
     public partial class InternAI
     {
-        public EntranceTeleport[] EntrancesTeleportArray = null!;
         private DoorLock[] doorLocksArray = null!;
         private string stateIndicatorServer = string.Empty;
         private float timerCheckDoor;
@@ -48,23 +47,38 @@ namespace LethalInternship.Core.Interns.AI
             destination = position;
         }
 
+        private Vector3 lastRequestedDestination;
+        private const float DestinationThreshold = 0.5f;
         /// <summary>
         /// Try to set the destination on the agent
         /// </summary>
-        public bool UpdateDestinationToAgent()
+        public bool UpdateDestinationToAgent(Vector3 newDest)
         {
-            if (IsAgentInValidState()
-                && agent.destination != base.destination)
+            if (!IsAgentInValidState())
+                return false;
+
+            bool hasPath = agent.hasPath;
+            bool destinationChanged = (newDest - lastRequestedDestination).sqrMagnitude >= DestinationThreshold * DestinationThreshold;
+            if (hasPath && !destinationChanged)
             {
-                return agent.SetDestination(destination);
+                //Debug.Log($"not updating agent dest, destinationChanged:{destinationChanged}, path: {(hasPath ? agent.pathStatus.ToString() : "no path")}");
+                return true;
             }
+
+            //Debug.Log($"UPDATE agent dest, destinationChanged:{destinationChanged}, path: {(hasPath ? agent.pathStatus.ToString() : "no path")}");
+            if (agent.SetDestination(newDest))
+            {
+                lastRequestedDestination = newDest;
+                return true;
+            }
+
             return false;
         }
 
         public void OrderAgentAndBodyMoveToDestination()
         {
             NpcController.OrderToMove();
-            UpdateDestinationToAgent();
+            UpdateDestinationToAgent(base.destination);
         }
 
         public void StopMoving()
@@ -412,11 +426,6 @@ namespace LethalInternship.Core.Interns.AI
             }
         }
 
-        public void ReParentIntern(Transform newParent)
-        {
-            NpcController.ReParentNotSpawnedTransform(newParent);
-        }
-
         public string GetSizedBillboardStateIndicator()
         {
             int size = Math.Clamp((int)(100f + 2.5f * NpcController.GetSqrDistanceWithLocalPlayer()),
@@ -497,8 +506,14 @@ namespace LethalInternship.Core.Interns.AI
         public DoorLock? GetDoorIfWantsToOpen()
         {
             Vector3 npcBodyPos = NpcController.Npc.thisController.transform.position;
-            foreach (var door in doorLocksArray.Where(x => !x.isLocked))
+            foreach (var door in doorLocksArray)
             {
+                if (door == null
+                    || door.isLocked)
+                {
+                    continue;
+                }
+
                 if ((door.transform.position - npcBodyPos).sqrMagnitude < Const.DISTANCE_NPCBODY_FROM_DOOR * Const.DISTANCE_NPCBODY_FROM_DOOR)
                 {
                     return door;

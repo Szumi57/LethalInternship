@@ -36,7 +36,7 @@ namespace LethalInternship.Core.Managers
 
         private ConfigIdentity[] configIdentities = null!;
 
-        private readonly List<IInternIdentity> _spawnedBuffer = new List<IInternIdentity>();
+        private readonly List<IInternIdentity> _queryBuffer = new List<IInternIdentity>();
 
         private void Awake()
         {
@@ -262,24 +262,31 @@ namespace LethalInternship.Core.Managers
 
         public List<IInternIdentity> GetIdentitiesSpawned()
         {
-            _spawnedBuffer.Clear();
+            _queryBuffer.Clear();
 
             if (InternIdentities == null)
-                return _spawnedBuffer;
+                return _queryBuffer;
 
             foreach (var identity in InternIdentities)
             {
                 if (identity != null
                     && identity.Status == EnumStatusIdentity.Spawned)
-                    _spawnedBuffer.Add(identity);
+                    _queryBuffer.Add(identity);
             }
 
-            return _spawnedBuffer;
+            return _queryBuffer;
         }
 
         public bool IsAnIdentityToDrop()
         {
-            return InternIdentities.FilterToDropAlive().Any();
+            foreach (var identity in InternIdentities)
+            {
+                if (identity != null
+                    && identity.Status == EnumStatusIdentity.ToDrop
+                    && identity.Alive)
+                    return true;
+            }
+            return false;
         }
 
         public int GetNbIdentitiesSpawned()

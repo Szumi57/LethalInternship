@@ -1,8 +1,10 @@
 ﻿using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.Others;
+using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,15 +18,32 @@ namespace LethalInternship.Core.UI.CommandsControllers
         IPointerEnterHandler,
         IPointerExitHandler,
         IPointerClickHandler,
+        IPointerDownHandler,
+        IPointerUpHandler,
         ISelectHandler,
         IDeselectHandler,
+        IHoldHandler,
         ISubmitHandler
     {
         public static System.Action<EnumInputAction> OnSelected = null!;
 
-        public GameObject Go { get; private set; } = null!;
-        public EnumUIGroups GroupUI = EnumUIGroups.None;
-        EnumUIGroups IGroupUI.GroupUI => this.GroupUI;
+        // Hold ?
+        [SerializeField] private float holdTime = 0.3f;
+        [SerializeField] private bool HoldToAction = false;
+
+        // Visibility
+        // Set in Unity
+        [SerializeField] private bool alwaysActive;
+        [SerializeField] private bool requiresVehicle;
+        [SerializeField] private bool requiresGatheringPoint;
+        [SerializeField] private bool allowedInRestrictedLocation;
+        public bool AlwaysActive => alwaysActive;
+        public bool RequiresVehicle => requiresVehicle;
+        public bool RequiresGatheringPoint => requiresGatheringPoint;
+        public bool AllowedInRestrictedLocation => allowedInRestrictedLocation;
+
+        [SerializeField] private List<CommandUIModeConfig> modeConfigs = new List<CommandUIModeConfig>();
+        private readonly CommandUIState _defaultUIState = new CommandUIState() { Interactable = true, Visible = true };
 
         public EnumInputAction TypeInputAction;
         public Image BgImage = null!;
@@ -57,7 +76,6 @@ namespace LethalInternship.Core.UI.CommandsControllers
             {
                 fullText = UIConst.COMMANDS_BUTTON_STRING[(int)TypeInputAction];
             }
-            Go = this.gameObject;
         }
 
         void OnEnable()
@@ -69,10 +87,58 @@ namespace LethalInternship.Core.UI.CommandsControllers
             SetTMPDescriptionFont(UIManager.Instance.FontToUse);
         }
 
-        public void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!)
+        public CommandUIState GetState(CommandUIMode mode,
+                                       CommandUILayout layout)
         {
-            this.tooltipMessageNotInteractable = tooltipMessageNotInteractable;
-            isNotInteractable = !interactable;
+            foreach (CommandUIModeConfig config in modeConfigs)
+            {
+                if (config.Mode == mode
+                    && config.Layout == layout)
+                {
+                    return config.State;
+                }
+            }
+
+            // Config not found
+            // Set the most common behaviours
+            switch (mode)
+            {
+                case CommandUIMode.InSpace:
+                    _defaultUIState.Interactable = false;
+                    break;
+                case CommandUIMode.OnMoon:
+                    _defaultUIState.Interactable = true;
+                    break;
+                case CommandUIMode.OnSellingMoon:
+                    _defaultUIState.Interactable = false;
+                    break;
+                default:
+                    _defaultUIState.Interactable = true;
+                    break;
+            }
+
+            switch (layout)
+            {
+                case CommandUILayout.Full:
+                    _defaultUIState.Visible = true;
+                    break;
+                case CommandUILayout.InternsAndSuit:
+                    _defaultUIState.Visible = false;
+                    break;
+                default:
+                    _defaultUIState.Visible = true;
+                    break;
+            }
+            return _defaultUIState;
+        }
+
+        public void ApplyState(CommandUIResult result)
+        {
+            if (this.gameObject != null && this.gameObject.activeSelf != result.Visible)
+                this.gameObject.SetActive(result.Visible);
+
+            this.tooltipMessageNotInteractable = result.Tooltip ?? string.Empty;
+            isNotInteractable = !result.Interactable;
             if (isNotInteractable)
                 SetAlpha(IconImage, transparencyNotInteractable);
             else
@@ -118,13 +184,17 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
         private void StartHover()
         {
+            if (!this.gameObject.activeSelf)
+                return;
+
             SetAlpha(BgImage, isNotInteractable ? transparencyNotInteractable : transparencyFull);
             StopTypeTextCoroutine();
-            if (TMPDescription != null)
-            {
-                typingCoroutine = StartCoroutine(TypeText());
-                cursorCoroutine = StartCoroutine(CursorBlink());
-            }
+            // Disabled for the time being
+            //if (TMPDescription != null)
+            //{
+            //    typingCoroutine = StartCoroutine(TypeText());
+            //    cursorCoroutine = StartCoroutine(CursorBlink());
+            //}
         }
 
         private void StopHover()
@@ -135,6 +205,9 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
         private void StopTypeTextCoroutine()
         {
+            if (!this.gameObject.activeSelf)
+                return;
+
             StopAllCoroutines();
             if (TMPDescription != null)
             {
@@ -200,6 +273,59 @@ namespace LethalInternship.Core.UI.CommandsControllers
         public void OnPointerClick(PointerEventData eventData)
         {
             if (isNotInteractable) return;
+            if (HoldToAction) return;
+
+            ActionValidated();
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (isNotInteractable)
+                return;
+            if (!HoldToAction)
+                return;
+
+            OnHoldStart();
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (isNotInteractable)
+                return;
+            if (!HoldToAction)
+                return;
+
+            OnHoldEnd();
+        }
+
+        public void OnHoldStart()
+        {
+            if (isNotInteractable)
+                return;
+
+            if (!HoldToAction)
+            {
+                ActionValidated();
+                return;
+            }
+
+            UIManager.Instance.ToolTipBarUI.StartHold(holdTime, ActionValidated);
+        }
+
+        public void OnHoldEnd()
+        {
+            if (isNotInteractable)
+                return;
+
+            UIManager.Instance.ToolTipBarUI.StopHold();
+        }
+
+        private void ActionValidated()
+        {
+            UIManager.Instance.ToolTipBarUI.Hide();
+
+            if (isNotInteractable) return;
+
             OnSelected?.Invoke(TypeInputAction);
         }
 
@@ -229,6 +355,8 @@ namespace LethalInternship.Core.UI.CommandsControllers
         public void OnSubmit(BaseEventData eventData)
         {
             if (isNotInteractable) return;
+            if (HoldToAction) return;
+
             OnSelected?.Invoke(TypeInputAction);
         }
 

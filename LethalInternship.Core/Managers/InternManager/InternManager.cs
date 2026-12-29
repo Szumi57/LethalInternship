@@ -1,7 +1,5 @@
 ﻿using GameNetcodeStuff;
 using LethalInternship.SharedAbstractions.CommandsSystem;
-using LethalInternship.SharedAbstractions.Constants;
-using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Events;
 using LethalInternship.SharedAbstractions.Hooks.ModelReplacementAPIHooks;
 using LethalInternship.SharedAbstractions.Hooks.MoreCompanyHooks;
@@ -9,7 +7,6 @@ using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
 using LethalInternship.SharedAbstractions.ManagerProviders;
 using LethalInternship.SharedAbstractions.Managers;
-using LethalInternship.SharedAbstractions.NetworkSerializers;
 using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
 using System;
 using System.Collections.Generic;
@@ -23,21 +20,16 @@ namespace LethalInternship.Core.Managers
     /// Manager responsible for spawning, initializing, managing interns and synchronize clients.
     /// </summary>
     /// <remarks>
-    /// For spawning interns, the managers resize the <c>allPlayerScripts</c>, <c>allPlayerObjects</c> by adding the number of interns max 
-    /// from <see cref="Const.INTERN_AVAILABLE_MAX"><c>Const.INTERN_AVAILABLE_MAX</c></see>.<br/>
-    /// An intern is a <c>PlayerControllerB</c> with an <c>InternAI</c>, both attached to the <c>GameObject</c> of the playerController.<br/>
-    /// So the manager instantiate new playerControllers (body) and spawn on server new AI (brain) and link them together.<br/>
+    /// An intern is a <c>PlayerControllerB</c> with an <c>InternAI</c>
     /// Other methods in class can retrieve the brain from the body index and vice versa with the use of arrays.<br/>
     /// <br/>
     /// Important points:<br/>
-    /// The <c>PlayerControllerB</c> instantiated for interns do not spawn on server, they are synchronized in each client.<br/>
-    /// This means that the <c>PlayerControllerB</c> of an intern is never owned, only the <c>InternAI</c> associated is.<br/>
     /// The patches for the original game code need to always look for an <c>InternAI</c> associated with <c>PlayerControllerB</c> they encounter.<br/>
-    /// Typically, everything that happens to the player owner of his body (real player), should function the same to the body of an intern owned by this player,
+    /// Everything that happens to the player owner of his body (real player), should function the same to the body of an intern owned by this player,
     /// the local player.<br/>
     /// <br/>
     /// Note: To be compatible with MoreCompany, the manager need to keep reference of the number of "real" players initialize by the game and the mod (MoreCompany)
-    /// Typically 4 (base game) + 28 (default from MoreCompany)<br/>
+    /// Ex: 4 (base game) + 28 (default from MoreCompany)<br/>
     /// MoreCompany resize arrays in the same way, after each scene load, so quite a number of time, the manager execute after MoreCompany and resize the arrays to the
     /// right size : 4 + 28 + 16 (default for LethalInternship)<br/>
     /// </remarks>
@@ -80,6 +72,9 @@ namespace LethalInternship.Core.Managers
             if (!this.IsServer && !this.IsHost)
             {
                 SyncLoadedJsonIdentitiesServerRpc(this.NetworkManager.LocalClientId);
+
+                if (lateSpawnInternsCoroutine != null) StopCoroutine(lateSpawnInternsCoroutine);
+                lateSpawnInternsCoroutine = StartCoroutine(LateSpawnInterns());
             }
         }
 
@@ -108,28 +103,36 @@ namespace LethalInternship.Core.Managers
             RegisterAINoiseListener(Time.fixedDeltaTime);
         }
 
-        private float poolLogTimer;
+        private float _debugTimer;
         private void Update()
         {
             CheckAnimationsCulling();
 
             CheckIsAnInternScheduledToLand();
 
-            ProcessCalculatePathQueue();
+            UpdateShipReachability();
 
-            //poolLogTimer += Time.deltaTime;
-            //if (poolLogTimer >= 2f)
+            // -----
+            // DEBUG
+            // -----
+            //_debugTimer += Time.deltaTime;
+
+            //if (_debugTimer >= 2f)
             //{
-            //    poolLogTimer -= 2f;
+            //    _debugTimer -= 2f;
             //    Debug.Log("Pools.LogStats -------------------");
             //    Pools.LogStats();
             //    Debug.Log("----------------------------------");
             //}
 
-            if (this.IsServer)
-            {
-                CheckForResurrectedInterns();
-            }
+            //if (_debugTimer >= 0.17f)
+            //{
+            //    _debugTimer = 0f;
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GrabIntern.IsPressed()) { float x = 0.05f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { x *= -1; } DebugShiftNewGrid(x: x); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.ManageIntern.IsPressed()) { float z = 0.05f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { z *= -1; } DebugShiftNewGrid(0, 0, z: z); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.MakeInternLookAtPosition.IsPressed()) { float w = 0.1f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { w *= -1; } DebugShiftNewGrid(0, 0, 0, width: w); }
+            //    if (PluginRuntimeProvider.Context.InputActionsInstance.GiveItemToIntern.IsPressed()) { float h = 0.1f; if (UnityEngine.InputSystem.Keyboard.current.leftShiftKey.isPressed) { h *= -1; } DebugShiftNewGrid(0, 0, 0, 0, height: h); }
+            //}
         }
 
         public void Init()
@@ -159,6 +162,27 @@ namespace LethalInternship.Core.Managers
                     player.gameObject.AddComponent<IgnoreRaycast>();
                 }
             }
+
+            // Coroutines
+            if (this.IsServer)
+            {
+                if (checkResurrectedInternsCoroutine != null) StopCoroutine(checkResurrectedInternsCoroutine);
+                checkResurrectedInternsCoroutine = StartCoroutine(CheckForResurrectedInterns());
+
+                if (spawnInternsInShipCoroutine != null) StopCoroutine(spawnInternsInShipCoroutine);
+                spawnInternsInShipCoroutine = StartCoroutine(SpawnInternsInShip());
+            }
+
+            // Ship stuff
+            OnShipInSpace -= OnShipInSpaceHandler;
+            OnShipInSpace += OnShipInSpaceHandler;
+            OnShipLeaving -= OnShipLeavingHandler;
+            onShipLeaving += OnShipLeavingHandler;
+            OnShipLanded -= OnShipLandedHandler;
+            OnShipLanded += OnShipLandedHandler;
+            wasInShipPhase = false;
+            wasShipLeaving = false;
+            isShipReachable = false;
 
             // Managers
             UIManager.Instance.InitUI(HUDManager.Instance.HUDContainer.transform.parent);
@@ -225,47 +249,6 @@ namespace LethalInternship.Core.Managers
             Object.Destroy(InputManager.Instance);
             Object.Destroy(TargetingManager.Instance);
             Object.Destroy(UIManager.Instance);
-        }
-
-        private void CheckForResurrectedInterns()
-        {
-            if (StartOfRound.Instance == null)
-            {
-                return;
-            }
-
-            for (int i = IndexBeginOfInterns; i < StartOfRound.Instance.allPlayerScripts.Length; i++)
-            {
-                PlayerControllerB body = StartOfRound.Instance.allPlayerScripts[i];
-                if (body.isPlayerDead
-                    || !body.isPlayerControlled)
-                {
-                    continue;
-                }
-
-                IInternIdentity? identity = GetIdentityAssociatedWithBody(body);
-                if (identity == null
-                    || identity.Alive)
-                {
-                    continue;
-                }
-
-                // Avoiding multiple calls while serverRpc try to do its thing
-                RemoveAssociatedIdentityFrom(body);
-
-                // Spawn and reinit this body with this identity
-                Vector3 spawnPosition = body.transform.position;
-                SpawnThisIdentityThisBodyServerRpc(identity.IdIdentity,
-                                                   (int)body.playerClientId,
-                                                   new SpawnInternsParamsNetworkSerializable()
-                                                   {
-                                                       ShouldDestroyDeadBody = true,
-                                                       enumSpawnAnimation = (int)EnumSpawnAnimation.OnlyPlayerSpawnAnimation,
-                                                       SpawnPosition = spawnPosition,
-                                                       YRot = body.transform.rotation.y,
-                                                       IsOutside = spawnPosition.y >= -80f,
-                                                   });
-            }
         }
     }
 }

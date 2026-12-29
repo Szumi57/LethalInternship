@@ -24,6 +24,14 @@ namespace LethalInternship.Core.Interns.AI.TimedTasks
 
         private bool NeedToRecalculate()
         {
+            if (StartOfRound.Instance != null
+                && !StartOfRound.Instance.inShipPhase
+                && !StartOfRound.Instance.shipHasLanded)
+            {
+                nextCheckTime = Time.time + 3f;
+                return false;
+            }
+
             if (Time.time >= nextCheckTime)
             {
                 nextCheckTime = Time.time + timer;

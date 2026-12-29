@@ -285,6 +285,7 @@ namespace LethalInternship
             }
 
             // Game engine
+            _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.AudioReverbTriggerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.DebugPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.GameNetworkManagerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.HUDManagerPatch"));
@@ -293,11 +294,13 @@ namespace LethalInternship
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.RoundManagerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.SoundManagerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.StartOfRoundPatch"));
+            _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.QuickMenuManagerPatch"));
 
             // Npc
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.EnemyAICollisionDetectPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.EnemyAIPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.PlayerControllerBPatch"));
+            _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.PlayerPhysicsRegionPatch"));
 
             patchesAssembly.GetType("LethalInternship.Patches.NpcPatches.PlayerControllerBUtils")?.GetMethod("Init")?.Invoke(null, null);
 

@@ -1,11 +1,16 @@
-﻿using UnityEngine;
+﻿using LethalInternship.Core.UI.Rules;
 
 namespace LethalInternship.Core.UI.Others
 {
-    public interface IVisibilityUI : IGroupUI
+    public interface IVisibilityUI
     {
-        GameObject Go { get; }
+        bool AlwaysActive { get; }
 
-        void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!);
+        bool RequiresVehicle { get; }
+        bool RequiresGatheringPoint { get; }
+        bool AllowedInRestrictedLocation { get; }
+
+        CommandUIState GetState(CommandUIMode mode, CommandUILayout layout);
+        void ApplyState(CommandUIResult result);
     }
 }

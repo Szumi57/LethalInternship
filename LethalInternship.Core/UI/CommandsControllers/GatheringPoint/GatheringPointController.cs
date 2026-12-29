@@ -1,10 +1,10 @@
 ﻿using LethalInternship.Core.CommandsSystem;
 using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.Others;
+using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
 using System.Collections;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -24,10 +24,13 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
     {
         public static System.Action<EnumInputAction> OnSelected = null!;
 
-        public GameObject Go { get; private set; } = null!;
-        public EnumUIGroups GroupUI = EnumUIGroups.GatheringPointGroupButtons;
-        EnumUIGroups IGroupUI.GroupUI => this.GroupUI;
+        // Visibility
+        public bool AlwaysActive => false;
+        public bool RequiresVehicle { get; set; } = false;
+        public bool RequiresGatheringPoint { get; set; } = false;
+        public bool AllowedInRestrictedLocation { get; set; } = false;
 
+        private readonly CommandUIState _defaultUIState = new CommandUIState() { Interactable = false, Visible = true };
         public Image BgImage = null!;
 
         public Image SetImage = null!;
@@ -65,7 +68,6 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
         {
             SetAlpha(SetImage, 1f);
             SetAlpha(GoToImage, 0f);
-            Go = this.gameObject;
 
             if (CanSetUpGatheringPoint)
                 RemoveGatheringPointController.OnSelected += RemoveGatheringPoint_OnSelected;
@@ -83,23 +85,32 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
             UpdateIconAndDesc();
         }
 
-        public void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!)
+        public CommandUIState GetState(CommandUIMode mode,
+                                       CommandUILayout layout)
         {
-            bool managingInterns = IdentitySelectionService.Instance.GetSelected()
-                                        .Any(x => IdentityManager.Instance.IsIdentityValidToCommand(x)
-                                                  && IdentityManager.Instance.IsIdentityCloseEnoughToCommand(x));
-            bool settingUpPoint = CanSetUpGatheringPoint && !isGatheringPointSet;
+            _defaultUIState.Interactable = false; _defaultUIState.Visible = layout == CommandUILayout.Full;
+            return _defaultUIState;
+        }
 
+        public void ApplyState(CommandUIResult result)
+        {
+            if (this.gameObject != null && this.gameObject.activeSelf != result.Visible)
+                this.gameObject.SetActive(result.Visible);
+
+            bool managingInterns = IdentitySelectionService.Instance.HasSelectedInternValidToCommand();
             bool restrictedLocation = StartOfRound.Instance != null && (StartOfRound.Instance.inShipPhase
                                                                     || StartOfRound.Instance.shipIsLeaving
-                                                                    || InternManager.Instance.IsCurrentMoonCompanyMoon());
-
-            interactable = (managingInterns || settingUpPoint) && !restrictedLocation;
+                                                                    || !StartOfRound.Instance.shipHasLanded
+                                                                    || InternManager.Instance.CanSellInCurrentMoon());
+            bool interactable = !restrictedLocation && (isGatheringPointSet ? managingInterns : CanSetUpGatheringPoint);
             if (DebugConst.ALLOW_COMMANDS_ALWAYS)
                 interactable = true;
 
+            if (restrictedLocation)
+                result.Tooltip = UIConst.TOOLTIPBAR_NOT_AVAILABLE;
+
+            this.tooltipMessageNotInteractable = result.Tooltip ?? string.Empty;
             isNotInteractable = !interactable;
-            this.tooltipMessageNotInteractable = tooltipMessageNotInteractable;
             UpdateIconAndDesc();
             UpdateHighlight(forceUpdate: true);
         }
@@ -133,16 +144,19 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
 
         private void StartHover()
         {
+            if (!this.gameObject.activeSelf)
+                return;
+
             SetAlpha(BgImage, isNotInteractable ? transparencyNotInteractable : transparency);
             BgImage.pixelsPerUnitMultiplier = 7;
 
             fullText = UIConst.COMMANDS_BUTTON_STRING[(int)GetCurrentInputAction()];
             StopTypeTextCoroutine();
-            if (TMPDescription != null)
-            {
-                typingCoroutine = StartCoroutine(TypeText());
-                cursorCoroutine = StartCoroutine(CursorBlink());
-            }
+            //if (TMPDescription != null)
+            //{
+            //    typingCoroutine = StartCoroutine(TypeText());
+            //    cursorCoroutine = StartCoroutine(CursorBlink());
+            //}
         }
 
         private void StopHover()
@@ -211,6 +225,9 @@ namespace LethalInternship.Core.UI.CommandsControllers.GatheringPoint
 
         private void StopTypeTextCoroutine()
         {
+            if (!this.gameObject.activeSelf)
+                return;
+
             StopAllCoroutines();
             if (TMPDescription != null)
             {

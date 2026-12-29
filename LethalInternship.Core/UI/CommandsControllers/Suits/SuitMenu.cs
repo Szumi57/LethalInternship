@@ -1,4 +1,5 @@
 ﻿using LethalInternship.Core.Managers;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -15,10 +16,18 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
             SuitListPanel = GetComponentInChildren<SuitListPanel>();
         }
 
+        void OnEnable()
+        {
+            foreach (var textMeshPro in GetComponentsInChildren<TextMeshProUGUI>())
+            {
+                textMeshPro.font = UIManager.Instance.FontToUse;
+            }
+        }
+
         public void OnPointerEnter(PointerEventData eventData)
         {
             if (UIManager.Instance.IsCommandsAllOpen)
-                UIManager.Instance.CommandsAllController.SetOnlyListInternsAndSuitCommandsVisible();
+                UIManager.Instance.CommandsAllController.SetLayout(Rules.CommandUILayout.InternsAndSuit);
         }
 
         public void OnPointerExit(PointerEventData eventData)
@@ -31,7 +40,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
             }
 
             if (UIManager.Instance.IsCommandsAllOpen)
-                UIManager.Instance.CommandsAllController.SetAllVisible();
+                UIManager.Instance.CommandsAllController.SetLayout(Rules.CommandUILayout.Full);
         }
     }
 }

@@ -74,8 +74,9 @@ namespace LethalInternship.Core.Interns.AI
             PlayerControllerB targetPlayer = StartOfRound.Instance.allPlayerScripts[playerid];
             SetMovingTowardsTargetPlayer(targetPlayer);
 
+            this.transform.position = Npc.transform.position;
             SetDestinationToPositionInternAI(this.targetPlayer.transform.position);
-            SetCommandToFollowPlayer();
+            SetFallbackCommand();
         }
 
         #endregion

@@ -1,4 +1,5 @@
 ﻿using LethalInternship.Core.Interns.AI.BT;
+using LethalInternship.Core.Interns.AI.PointsOfInterest.InterestPoints;
 using LethalInternship.Core.Managers;
 using LethalInternship.SharedAbstractions.CommandsSystem;
 using LethalInternship.SharedAbstractions.Enums;
@@ -47,73 +48,88 @@ namespace LethalInternship.Core.Interns.AI
             EnumCommandTypes? newCommand = pointOfInterest.GetCommand();
             if (newCommand == null)
             {
-                SetCommandToFollowPlayer();
+                SetFallbackCommand();
                 return;
             }
 
             SetCommand(newCommand.Value, playVoice ? EnumVoicesState.OrderedToGoThere : EnumVoicesState.None);
+            BTController.BTContext.ResetTriedDoors();
+            BTController.BTContext.SetDestination(poi: pointOfInterest);
+        }
 
-            // AI
-            BTController.ResetContextNewCommandToInterestPoint(pointOfInterest);
+        public void SetFallbackCommand(bool playVoice = true)
+        {
+            if (StartOfRound.Instance.inShipPhase
+                || InternManager.Instance.CanSellInCurrentMoon())
+            {
+                Transform? shipTransform = InternManager.Instance.ShipTransform;
+                if (shipTransform == null)
+                {
+                    PluginLoggerHook.LogError?.Invoke("InputManager GiveOrderGoToShip shipTransform not found !");
+                    SetCommandToFollowPlayer();
+                    return;
+                }
+
+                IPointOfInterest pointOfInterest = InternManager.Instance.GetPointOfInterestOrNewShipPoint(shipTransform);
+                SetCommandTo(pointOfInterest);
+            }
+            else
+            {
+                SetCommandToFollowPlayer();
+            }
         }
 
         public void SetCommandToFollowPlayer(bool playVoice = true)
         {
             if (this.targetPlayer == null)
             {
-                PluginLoggerHook.LogWarning?.Invoke($"{Npc.playerUsername} no target player assigned, wait for someone to manage this intern before giving commands.");
-                return;
+                if ((StartOfRound.Instance.localPlayerController.transform.position - this.Npc.transform.position).sqrMagnitude < 100f)
+                    this.targetPlayer = StartOfRound.Instance.localPlayerController;
+                else
+                {
+                    PluginLoggerHook.LogWarning?.Invoke($"{Npc.playerUsername} no target player assigned, wait for someone to manage this intern before giving commands.");
+                    return;
+                }
             }
 
             //Debug.Log($"{Npc.playerUsername} SetCommandToFollowPlayer {Environment.StackTrace}");
             SetCommand(EnumCommandTypes.FollowPlayer, playVoice ? EnumVoicesState.OrderedToFollow : EnumVoicesState.None);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandFollowPlayer();
+            BTController.BTContext.SetDestination(transform: this.targetPlayer.transform);
         }
 
-        public void SetCommandToScavengingToShip()
+        public void SetCommandToScavenging(EnumCommandTypes scavengingTo)
         {
-            SetCommand(EnumCommandTypes.ScavengingToShip, EnumVoicesState.NowScavenging);
+            SetCommand(scavengingTo, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandToScavenging();
-        }
-        public void SetCommandToScavengingToCruiser()
-        {
-            SetCommand(EnumCommandTypes.ScavengingToCruiser, EnumVoicesState.NowScavenging);
-            this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandToScavenging();
-        }
-        public void SetCommandToScavengingToGatheringPoint()
-        {
-            SetCommand(EnumCommandTypes.ScavengingToGatheringPoint, EnumVoicesState.NowScavenging);
-            this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandToScavenging();
+            BTController.BTContext.ResetScavengingContext();
+            BTController.BTContext.ResetTargetItem();
         }
 
         public void SetCommandToFetchItem(GrabbableObject itemToFetch)
         {
-            SetCommand(EnumCommandTypes.GoFetchItem, EnumVoicesState.OrderedToGoThere);
             this.PointOfInterest = null;
 
             // AI
-            BTController.ResetContextNewCommandGoFetchItem(itemToFetch);
+            if (BTController.BTContext.HasTriedItem(itemToFetch))
+            {
+                Debug.Log($"x {Npc.playerUsername} SetCommandToFetchItem HasTriedItem {itemToFetch.itemProperties.itemName}");
+                SetCommandFeedback(EnumTempCommandFeedback.NoPath);
+                SetFallbackCommand();
+            }
+            else
+            {
+                SetCommand(EnumCommandTypes.GoFetchItem, EnumVoicesState.OrderedToGoThere);
+                BTController.BTContext.SetDestination(item: itemToFetch);
+                BTController.BTContext.ForcePickup = true;
+            }
         }
 
         public void SetCommandToAttackEnemy(EnemyAI enemy)
         {
             SetCommand(EnumCommandTypes.Kill, EnumVoicesState.None);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextAttackEnemy(enemy);
+            BTController.BTContext.SetDestination(enemyAI: enemy);
         }
 
         public void SetCommandToDropToShip()
@@ -122,76 +138,127 @@ namespace LethalInternship.Core.Interns.AI
             if (shipTransform == null)
             {
                 PluginLoggerHook.LogError?.Invoke($"{Npc.playerUsername} SetCommandToDropToShip shipTransform not found !");
+                SetCommandFeedback(EnumTempCommandFeedback.NoShip);
+                SetFallbackCommand(playVoice: false);
                 return;
             }
             if (this.AreHandsFree())
             {
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToShip but no items held = SetCommandToFollowPlayer");
-                SetCommandToFollowPlayer(playVoice: false);
+                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToShip but no items held = SetFallbackCommand");
+                SetCommandFeedback(EnumTempCommandFeedback.NotHoldingItems);
+                SetFallbackCommand(playVoice: false);
                 return;
             }
 
             // SetCommand DropAllItemsToShip
             SetCommand(EnumCommandTypes.DropAllItemsToShip, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            IPointOfInterest pointOfInterest = InternManager.Instance.GetPointOfInterestOrNewShipPoint(shipTransform);
-            BTController.ResetContextNewCommandDropToPos(pointOfInterest);
+            BTController.BTContext.SetDestination(transform: shipTransform, ShipInterestPoint.GetShipOffset());
         }
         public void SetCommandToDropToGatheringPoint()
         {
             if (InternManager.Instance.GatheringPoint == null)
             {
                 PluginLoggerHook.LogError?.Invoke($"{Npc.playerUsername} SetCommandToDropToGatheringPoint no gathering point set !");
+                SetCommandFeedback(EnumTempCommandFeedback.NoGatheringPoint);
+                SetFallbackCommand(playVoice: false);
                 return;
             }
             if (this.AreHandsFree())
             {
-                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToGatheringPoint but no items held = SetCommandToFollowPlayer");
-                SetCommandToFollowPlayer(playVoice: false);
+                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToGatheringPoint but no items held = SetFallbackCommand");
+                SetCommandFeedback(EnumTempCommandFeedback.NotHoldingItems);
+                SetFallbackCommand(playVoice: false);
                 return;
             }
 
             // SetCommand DropAllItemsOnGatheringPoint
             SetCommand(EnumCommandTypes.DropAllItemsOnGatheringPoint, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandDropToPos(InternManager.Instance.GatheringPoint);
+            BTController.BTContext.SetDestination(position: InternManager.Instance.GatheringPoint.GetPoint());
         }
         public void SetCommandToDropToCruiser()
         {
+            if (InternManager.Instance.VehicleController == null)
+            {
+                PluginLoggerHook.LogError?.Invoke($"{Npc.playerUsername} SetCommandToDropToCruiser no cruiser !");
+                SetCommandFeedback(EnumTempCommandFeedback.NoVehicle);
+                SetFallbackCommand(playVoice: false);
+                return;
+            }
+            if (this.AreHandsFree())
+            {
+                PluginLoggerHook.LogDebug?.Invoke($"{Npc.playerUsername} SetCommandToDropToCruiser but no items held = SetFallbackCommand");
+                SetCommandFeedback(EnumTempCommandFeedback.NotHoldingItems);
+                SetFallbackCommand(playVoice: false);
+                return;
+            }
+
             SetCommand(EnumCommandTypes.DropAllItemsInCruiser, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandDropToCruiser();
+            BTController.BTContext.SetDestination(transform: InternManager.Instance.VehicleController.transform);
         }
 
         public void SetCommandToUnloadFromCruiser()
         {
+            if (InternManager.Instance.VehicleController == null)
+            {
+                PluginLoggerHook.LogError?.Invoke($"{Npc.playerUsername} SetCommandToUnloadFromCruiser no cruiser !");
+                SetCommandFeedback(EnumTempCommandFeedback.NoVehicle);
+                SetFallbackCommand(playVoice: false);
+                return;
+            }
+
             SetCommand(EnumCommandTypes.UnloadCruiser, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandUnloadFromCruiser();
         }
         public void SetCommandToUnloadFromGatheringPoint()
         {
             if (InternManager.Instance.GatheringPoint == null)
             {
                 PluginLoggerHook.LogError?.Invoke($"{Npc.playerUsername} SetCommandToUnloadFromGatheringPoint no gathering point set !");
+                SetCommandFeedback(EnumTempCommandFeedback.NoGatheringPoint);
+                SetFallbackCommand(playVoice: false);
                 return;
             }
 
             SetCommand(EnumCommandTypes.UnloadGatheringPoint, EnumVoicesState.NowScavenging);
             this.PointOfInterest = null;
-
-            // AI
-            BTController.ResetContextNewCommandUnloadFromPos(InternManager.Instance.GatheringPoint);
         }
 
+        public void SetCommandToSellItemsInCruiser()
+        {
+            if (InternManager.Instance.VehicleController == null)
+            {
+                PluginLoggerHook.LogError?.Invoke($"{Npc.playerUsername} SetCommandToSellItemsInCruiser no cruiser !");
+                SetCommandFeedback(EnumTempCommandFeedback.NoVehicle);
+                SetFallbackCommand(playVoice: false);
+                return;
+            }
+
+            SetCommand(EnumCommandTypes.SellItemsInCruiser, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
+        public void SetCommandToSellItemsInShip()
+        {
+            SetCommand(EnumCommandTypes.SellItemsInShip, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
+        //public void SetCommandToSellItemsOnGatheringPoint()
+        //{
+        //    SetCommand(EnumCommandTypes.SellItemsOnGatheringPoint, EnumVoicesState.NowScavenging);
+        //    this.PointOfInterest = null;
+        //}
+        public void SetCommandToSellItemsOnMap()
+        {
+            SetCommand(EnumCommandTypes.SellItemsOnMap, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
+        public void SetCommandToSellItemsInHands()
+        {
+            SetCommand(EnumCommandTypes.SellItemsInHands, EnumVoicesState.NowScavenging);
+            this.PointOfInterest = null;
+        }
 
         private void SetCommand(EnumCommandTypes command, EnumVoicesState voiceCommand)
         {
@@ -217,7 +284,7 @@ namespace LethalInternship.Core.Interns.AI
             {
                 PendingCommand = CurrentCommand;
                 CurrentCommand = EnumCommandTypes.WaitForCommand;
-                //PluginLoggerHook.LogDebug?.Invoke($"SetCommandToWaitForCommand wait true");
+                //Debug.Log($"SetCommandToWaitForCommand wait true");
             }
             else
             {
@@ -227,10 +294,9 @@ namespace LethalInternship.Core.Interns.AI
                     if (CurrentCommand == EnumCommandTypes.WaitForCommand
                         || CurrentCommand == EnumCommandTypes.None)
                     {
-                        //PluginLoggerHook.LogDebug?.Invoke($"SetCommandToWaitForCommand wait false, CurrentCommand {CurrentCommand} set to FollowPlayer");
-                        CurrentCommand = EnumCommandTypes.FollowPlayer;
+                        SetFallbackCommand(playVoice: false);
+                        CurrentCommand = PendingCommand;
                     }
-                    //PluginLoggerHook.LogDebug?.Invoke($"SetCommandToWaitForCommand wait false, new command {CurrentCommand}");
 
                     // Voice
                     PlayVoiceAfterCommand(voiceToPlay);
@@ -253,7 +319,7 @@ namespace LethalInternship.Core.Interns.AI
         private void CheckTempCommandFeedbackTimer()
         {
             tempCommandFeedbackTimer += Time.deltaTime;
-            if (tempCommandFeedbackTimer > 5f)
+            if (tempCommandFeedbackTimer > 3f)
             {
                 tempCommandFeedbackTimer = 0f;
                 TempCommandFeedback = EnumTempCommandFeedback.None;
@@ -321,8 +387,6 @@ namespace LethalInternship.Core.Interns.AI
 
         public void OnCollisionWithCruiser()
         {
-            this.BTController.ResetContext();
-
             VehicleController? vehicleController = InternManager.Instance.VehicleController;
             if (vehicleController == null)
                 return;

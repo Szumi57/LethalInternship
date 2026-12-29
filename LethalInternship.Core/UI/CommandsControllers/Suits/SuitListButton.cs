@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 namespace LethalInternship.Core.UI.CommandsControllers.Suits
 {
     public class SuitListButton : MonoBehaviour,
-        IVisibilityUI,
+        IControllerUINavigationUI,
         ISelectHandler,
         IDeselectHandler
     {
@@ -14,13 +14,10 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
         public Action OnUnhover = null!;
         public bool IsHovered;
 
-        public GameObject Go { get; private set; } = null!;
-        public EnumUIGroups GroupUI => EnumUIGroups.SuitMenu;
+        public EnumControllerUINavigationGroup NavigationGroup => EnumControllerUINavigationGroup.SuitMenu;
 
-        void Awake()
-        {
-            Go = this.gameObject;
-        }
+
+        void Awake() { }
 
         public void OnSelect(BaseEventData eventData)
         {
@@ -32,11 +29,6 @@ namespace LethalInternship.Core.UI.CommandsControllers.Suits
         {
             IsHovered = false;
             OnUnhover?.Invoke();
-        }
-
-        public void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!)
-        {
-            //
         }
     }
 }

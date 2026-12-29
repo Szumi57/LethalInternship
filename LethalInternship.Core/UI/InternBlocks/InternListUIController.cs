@@ -1,6 +1,7 @@
 ﻿using LethalInternship.Core.CommandsSystem;
 using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.Others;
+using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Interns;
@@ -11,11 +12,24 @@ using UnityEngine;
 
 namespace LethalInternship.Core.UI.InternBlocks
 {
-    public class InternListUIController : MonoBehaviour, IVisibilityUI
+    public class InternListUIController : MonoBehaviour,
+        IVisibilityUI,
+        IControllerUINavigationUI
     {
-        public GameObject Go { get; private set; } = null!;
-        public EnumUIGroups GroupUI = EnumUIGroups.InternsList;
-        EnumUIGroups IGroupUI.GroupUI => this.GroupUI;
+        public EnumControllerUINavigationGroup NavigationGroup => EnumControllerUINavigationGroup.InternsList;
+
+        // Visibility
+        [SerializeField] private bool alwaysActive;
+        [SerializeField] private bool requiresVehicle;
+        [SerializeField] private bool requiresGatheringPoint;
+        [SerializeField] private bool allowedInRestrictedLocation;
+        public bool AlwaysActive => alwaysActive;
+        public bool RequiresVehicle => requiresVehicle;
+        public bool RequiresGatheringPoint => requiresGatheringPoint;
+        public bool AllowedInRestrictedLocation => allowedInRestrictedLocation;
+
+        [SerializeField] private List<CommandUIModeConfig> modeConfigs = new List<CommandUIModeConfig>();
+        private readonly CommandUIState _defaultUIState = new CommandUIState() { Interactable = true, Visible = true };
 
         public Transform Content = null!;
         public InternBlockUI PrefabInternBlockUI = null!;
@@ -27,10 +41,7 @@ namespace LethalInternship.Core.UI.InternBlocks
         private Dictionary<IInternIdentity, InternBlockUI> identityMap = new Dictionary<IInternIdentity, InternBlockUI>();
         private Dictionary<EnumCategoryTypeUI, CategoryBlockUI> categoryMap = new Dictionary<EnumCategoryTypeUI, CategoryBlockUI>();
 
-        void Awake()
-        {
-            Go = null!; // we don't want the whole panel to be disabled
-        }
+        void Awake() { }
 
         void OnEnable()
         {
@@ -47,17 +58,34 @@ namespace LethalInternship.Core.UI.InternBlocks
             }
         }
 
-        public void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!)
+        public CommandUIState GetState(CommandUIMode mode,
+                                       CommandUILayout layout)
         {
+            foreach (CommandUIModeConfig config in modeConfigs)
+            {
+                if (config.Mode == mode
+                    && config.Layout == layout)
+                    return config.State;
+            }
+
+            _defaultUIState.Interactable = true; _defaultUIState.Visible = true;
+            return _defaultUIState;
+        }
+
+        public void ApplyState(CommandUIResult result)
+        {
+            if (this.gameObject != null && this.gameObject.activeSelf != result.Visible)
+                this.gameObject.SetActive(result.Visible);
+
             foreach (var (identity, block) in identityMap)
             {
-                if (interactable
+                if (result.Interactable
                     && GetCategory(identity) != EnumCategoryTypeUI.InternClose)
                 {
-                    block.SetInteractable(interactable: false, tooltipMessageNotInteractable);
+                    block.SetInteractable(interactable: false, result.Tooltip ?? string.Empty);
                     continue;
                 }
-                block.SetInteractable(interactable, tooltipMessageNotInteractable);
+                block.SetInteractable(result.Interactable, result.Tooltip ?? string.Empty);
             }
         }
 
@@ -250,12 +278,12 @@ namespace LethalInternship.Core.UI.InternBlocks
 
         public void MouseOver()
         {
-            UIManager.Instance.CommandsAllController.SetOnlyListInternsAndSuitCommandsVisible();
+            UIManager.Instance.CommandsAllController.SetLayout(CommandUILayout.InternsAndSuit);
         }
 
         public void MouseLeave()
         {
-            UIManager.Instance.CommandsAllController.SetAllVisible();
+            UIManager.Instance.CommandsAllController.SetLayout(CommandUILayout.Full);
         }
 
         #endregion

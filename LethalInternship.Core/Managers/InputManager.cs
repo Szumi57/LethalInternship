@@ -592,6 +592,28 @@ namespace LethalInternship.Core.Managers
                     new ContextOrderAbility(identitiesToOrder).Activate();
                     break;
 
+                // Sell
+                case EnumInputAction.SellItemsInCruiser:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInCruiser, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
+                    break;
+                case EnumInputAction.SellItemsInHands:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInHands, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
+                    break;
+                case EnumInputAction.SellItemsInShip:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsInShip, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
+                    break;
+                case EnumInputAction.SellItemsOnMap:
+                    new SellItemsFromLocationAbility(EnumCommandTypes.SellItemsOnMap, identitiesToOrder).Activate();
+                    CommandContextService.Instance.ExitCommandMode();
+                    UIManager.Instance.HideAll();
+                    break;
+
                 // UI
                 case EnumInputAction.Close:
                     CommandContextService.Instance.ExitCommandMode();
@@ -907,13 +929,10 @@ namespace LethalInternship.Core.Managers
 
             // No intern in interact range
             // Check if we hold interns
-            IInternAI[] internsAIsHoldByPlayer = InternManager.Instance.GetInternsAiHoldByPlayer((int)localPlayer.playerClientId);
-            if (internsAIsHoldByPlayer.Length > 0)
+            List<IInternAI> internsAIsHoldByPlayer = InternManager.Instance.GetInternsAiHoldByPlayer((int)localPlayer.playerClientId);
+            for (int i = 0; i < internsAIsHoldByPlayer.Count; i++)
             {
-                for (int i = 0; i < internsAIsHoldByPlayer.Length; i++)
-                {
-                    internsAIsHoldByPlayer[i].SyncReleaseIntern(localPlayer);
-                }
+                internsAIsHoldByPlayer[i].SyncReleaseIntern(localPlayer);
             }
         }
 

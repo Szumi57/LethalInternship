@@ -1,10 +1,9 @@
 ﻿using GameNetcodeStuff;
 using LethalInternship.Core.Interns.AI;
-using LethalInternship.SharedAbstractions.Enums;
-using LethalInternship.SharedAbstractions.Hooks.ModelReplacementAPIHooks;
 using LethalInternship.SharedAbstractions.Interns;
-using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
+using System.Collections.Generic;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace LethalInternship.Core.Managers
 {
@@ -35,19 +34,29 @@ namespace LethalInternship.Core.Managers
         private void SyncEndOfRoundInternsFromServerToClientRpc()
         {
             EndOfRoundForInterns();
+
+            // Remove gathering point
+            SetGatheringPoint(point: null);
         }
 
         private void EndOfRoundForInterns()
         {
             DictEnemyAINoiseListeners.Clear();
             ListEnemyAINonNoiseListeners.Clear();
+            PlayerControllerB localPlayer = StartOfRound.Instance.localPlayerController;
+            List<IInternAI> internsAIsHoldByPlayer = new List<IInternAI>();
 
-            CleanInterns();
-            CountAliveAndDisableInterns();
-        }
+            if (!localPlayer.isPlayerDead
+                && localPlayer.isInHangarShipRoom)
+            {
+                internsAIsHoldByPlayer = GetInternsAiHoldByPlayer((int)localPlayer.playerClientId);
+                for (int i = 0; i < internsAIsHoldByPlayer.Count; i++)
+                {
+                    internsAIsHoldByPlayer[i].SyncReleaseIntern(localPlayer);
+                }
+            }
 
-        private void CleanInterns()
-        {
+            int index = 0;
             foreach (InternAI internAI in AllInternAIs)
             {
                 if (internAI == null
@@ -58,85 +67,22 @@ namespace LethalInternship.Core.Managers
                     continue;
                 }
 
-                // Teleport intern to avoid items dropped to count in ship
-                internAI.TeleportIntern(new UnityEngine.Vector3(0f, 0f, 0f));
-
-                // Save weapon before dropping items
-                GrabbableObject? heldWeapon = internAI.HeldItems.GetHeldWeapon();
-                if (heldWeapon != null)
-                {
-                    int itemId = 0;
-                    for (int i = 0; i < StartOfRound.Instance.allItemsList.itemsList.Count; i++)
-                    {
-                        if (StartOfRound.Instance.allItemsList.itemsList[i].itemName == heldWeapon.itemProperties.itemName)
-                        {
-                            itemId = i;
-                            break;
-                        }
-                    }
-
-                    IInternIdentity? internIdentity = GetIdentityAssociatedWithBody(internAI.Npc);
-                    if (internIdentity != null)
-                        internIdentity.UpdateItemsInInventory(new int[] { itemId });
-                }
-                // Drop all items + weapon
-                internAI.DropAllItems(EnumOptionsGetItems.All, waitBetweenItems: false);
-            }
-        }
-
-        /// <summary>
-        /// Count and disable the interns still alive
-        /// </summary>
-        /// <returns>Number of interns still alive</returns>
-        private void CountAliveAndDisableInterns()
-        {
-            StartOfRound instanceSOR = StartOfRound.Instance;
-            if (instanceSOR.currentLevel.levelID == 3)
-            {
-                return;
-            }
-
-            PlayerControllerB internController;
-            foreach (InternAI internAI in AllInternAIs)
-            {
-                if (internAI == null
-                    || internAI.NpcController == null)
+                if (internsAIsHoldByPlayer.Contains(internAI)) // releasing interns
                 {
                     continue;
                 }
 
-                internController = internAI.NpcController.Npc;
-
-                DisableInternControllerModel(internController.gameObject, internController, enable: false, disableLocalArms: false);
-                if (PluginRuntimeProvider.Context.IsModModelReplacementAPILoaded)
+                if (!internAI.Npc.isInElevator)
                 {
-                    ModelReplacementAPIHook.RemoveInternModelReplacement?.Invoke(internAI, forceRemove: false);
-                }
-
-                if (internController.isPlayerDead
-                    || !internController.isPlayerControlled)
-                {
+                    internAI.SyncKillIntern(Vector3.zero);
                     continue;
                 }
 
-                internController.isPlayerControlled = false;
-                internController.localVisor.position = internController.playersManager.notSpawnedPosition.position;
-                internController.transform.position = internController.playersManager.notSpawnedPosition.position;
-
-                IInternIdentity? internIdentity = GetIdentityAssociatedWithBody(internAI.Npc);
-                if (internIdentity != null) internIdentity.Status = EnumStatusIdentity.ToDrop;
-
-                instanceSOR.allPlayerObjects[internController.playerClientId].SetActive(false);
-            }
-
-            if (PluginRuntimeProvider.Context.IsModModelReplacementAPILoaded)
-            {
-                ModelReplacementAPIHook.CleanListBodyReplacementOnDeadBodies?.Invoke();
-            }
-
-            if (HeldInternsLocalPlayer != null)
-            {
-                HeldInternsLocalPlayer.Clear();
+                if (!internAI.Npc.isInHangarShipRoom)
+                {
+                    // Teleport intern
+                    internAI.TeleportIntern(this.GetShipSpawnPosition(index++));
+                }
             }
         }
 

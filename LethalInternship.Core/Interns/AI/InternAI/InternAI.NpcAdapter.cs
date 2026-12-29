@@ -18,15 +18,20 @@ namespace LethalInternship.Core.Interns.AI
         /// <param name="inShipRoom">Is the intern in the ship room ?</param>
         /// <param name="exhausted">Is the intern exhausted ?</param>
         /// <param name="isPlayerGrounded">Is the intern player body touching the ground ?</param>
-        public void SyncUpdateInternPosition(Vector3 newPos, bool inElevator, bool inShipRoom, bool exhausted, bool isPlayerGrounded)
+        public void SyncUpdateInternPosition(Vector3 newPos,
+                                             Vector3 meshPos,
+                                             bool inElevator,
+                                             bool inShipRoom,
+                                             bool exhausted,
+                                             bool isPlayerGrounded)
         {
             if (IsServer)
             {
-                UpdateInternPositionClientRpc(newPos, inElevator, inShipRoom, exhausted, isPlayerGrounded);
+                UpdateInternPositionClientRpc(newPos, meshPos, inElevator, inShipRoom, exhausted, isPlayerGrounded);
             }
             else
             {
-                UpdateInternPositionServerRpc(newPos, inElevator, inShipRoom, exhausted, isPlayerGrounded);
+                UpdateInternPositionServerRpc(newPos, meshPos, inElevator, inShipRoom, exhausted, isPlayerGrounded);
             }
         }
 
@@ -39,9 +44,14 @@ namespace LethalInternship.Core.Interns.AI
         /// <param name="exhausted">Is the intern exhausted ?</param>
         /// <param name="isPlayerGrounded">Is the intern player body touching the ground ?</param>
         [ServerRpc(RequireOwnership = false)]
-        private void UpdateInternPositionServerRpc(Vector3 newPos, bool inElevator, bool inShipRoom, bool exhausted, bool isPlayerGrounded)
+        private void UpdateInternPositionServerRpc(Vector3 newPos,
+                                                   Vector3 meshPos,
+                                                   bool inElevator,
+                                                   bool inShipRoom,
+                                                   bool exhausted,
+                                                   bool isPlayerGrounded)
         {
-            UpdateInternPositionClientRpc(newPos, inElevator, inShipRoom, exhausted, isPlayerGrounded);
+            UpdateInternPositionClientRpc(newPos, meshPos, inElevator, inShipRoom, exhausted, isPlayerGrounded);
         }
 
         /// <summary>
@@ -53,7 +63,12 @@ namespace LethalInternship.Core.Interns.AI
         /// <param name="exhausted">Is the intern exhausted ?</param>
         /// <param name="isPlayerGrounded">Is the intern player body touching the ground ?</param>
         [ClientRpc]
-        private void UpdateInternPositionClientRpc(Vector3 newPos, bool inElevator, bool isInShip, bool exhausted, bool isPlayerGrounded)
+        private void UpdateInternPositionClientRpc(Vector3 newPos,
+                                                   Vector3 meshPos,
+                                                   bool inElevator,
+                                                   bool isInShip,
+                                                   bool exhausted,
+                                                   bool isPlayerGrounded)
         {
             if (NpcController == null
                 || NpcController.Npc == null)
@@ -97,6 +112,10 @@ namespace LethalInternship.Core.Interns.AI
             {
                 NpcController.Npc.serverPlayerPosition = newPos;
             }
+
+            Vector3 meshNewPos = NpcController.Npc.meshContainer.position;
+            meshNewPos.y = meshPos.y;
+            NpcController.Npc.meshContainer.position = meshNewPos;
         }
 
         #endregion
@@ -496,7 +515,6 @@ namespace LethalInternship.Core.Interns.AI
             NpcController.Npc.isSinking = false;
             NpcController.Npc.statusEffectAudio.volume = 0f;
             NpcController.Npc.statusEffectAudio.Stop();
-            NpcController.Npc.voiceMuffledByEnemy = false;
             NpcController.Npc.sourcesCausingSinking = 0;
             NpcController.Npc.isMovementHindered = 0;
             NpcController.Npc.hinderedMultiplier = 1f;

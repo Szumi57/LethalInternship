@@ -19,19 +19,6 @@ namespace LethalInternship.Core.Managers
 {
     public partial class InternManager
     {
-        public Transform? ShipTransform
-        {
-            get
-            {
-                if (shipTransform == null)
-                {
-                    shipTransform = GameObject.Find("HangarShip").GetComponent<Transform>();
-                }
-                return shipTransform;
-            }
-        }
-        private Transform? shipTransform = null!;
-
         public VehicleController? VehicleController { get => vehicleController; }
         private VehicleController? vehicleController;
 
@@ -56,6 +43,10 @@ namespace LethalInternship.Core.Managers
 
         private TimedGetEnemies GetEnemiesTimed = new TimedGetEnemies();
 
+        private EntranceTeleport[]? _entrancesTeleportArray = null;
+
+        private List<IInternAI> _tempResult = new List<IInternAI>();
+
         public void ResizePlayerVoiceMixers(int irlPlayersAndInternsCount)
         {
             // From moreCompany
@@ -74,12 +65,6 @@ namespace LethalInternship.Core.Managers
         /// <returns><c>true</c> if a positive number of interns are scheduled to dropship on moon, <c>false</c> otherwise or on company moon</returns>
         public bool AreInternsScheduledToLand()
         {
-            // no drop of interns on company building moon
-            if (IsCurrentMoonCompanyMoon())
-            {
-                return false;
-            }
-
             return isAnInternScheduledToLand && LandingStatusAllowed;
         }
 
@@ -149,6 +134,12 @@ namespace LethalInternship.Core.Managers
 
         private void CheckIsAnInternScheduledToLand()
         {
+            if (StartOfRound.Instance == null
+                || StartOfRound.Instance.inShipPhase)
+            {
+                return;
+            }
+
             timerIsAnInternScheduledToLand += Time.deltaTime;
             if (timerIsAnInternScheduledToLand > 1f)
             {
@@ -272,9 +263,9 @@ namespace LethalInternship.Core.Managers
             return null;
         }
 
-        public IInternAI[] GetInternsAiHoldByPlayer(int idPlayerHolder)
+        public List<IInternAI> GetInternsAiHoldByPlayer(int idPlayerHolder)
         {
-            List<IInternAI> results = new List<IInternAI>();
+            _tempResult.Clear();
 
             foreach (var internAI in AllInternAIs)
             {
@@ -290,11 +281,11 @@ namespace LethalInternship.Core.Managers
 
                 if (internAI.RagdollInternBody.IsRagdollBodyHeldByPlayer(idPlayerHolder))
                 {
-                    results.Add(internAI);
+                    _tempResult.Add(internAI);
                 }
             }
 
-            return results.ToArray();
+            return _tempResult;
         }
 
         /// <summary>
@@ -440,11 +431,25 @@ namespace LethalInternship.Core.Managers
             }
         }
 
-        public IInternAI[] GetInternsAIOwnedByLocal()
+        public List<IInternAI> GetInternsAIOwnedByLocal()
         {
-            return AllInternAIs.Where(x => x != null
-                                        && x.OwnerClientId == GetActualClientId())
-                               .ToArray();
+            _tempResult.Clear();
+
+            foreach (var internAI in AllInternAIs)
+            {
+                if (internAI == null
+                    || internAI.NpcController == null)
+                {
+                    continue;
+                }
+
+                if (internAI.OwnerClientId == GetActualClientId())
+                {
+                    _tempResult.Add(internAI);
+                }
+            }
+
+            return _tempResult;
         }
 
         public void GetAliveAndSpawnInternsAIOwnedByLocal(List<IInternAI> result)
@@ -476,7 +481,7 @@ namespace LethalInternship.Core.Managers
         public void SetInternsInElevatorLateUpdate(float deltaTime)
         {
             timerSetInternInElevator += deltaTime;
-            if (timerSetInternInElevator < 0.5f)
+            if (timerSetInternInElevator < 0.3f)
             {
                 return;
             }
@@ -635,9 +640,28 @@ namespace LethalInternship.Core.Managers
             }
         }
 
+        public bool CanSellInCurrentMoon()
+        {
+            return IsCurrentMoonCompanyMoon() || IsCurrentMoonGaletryWesleyMoon();
+        }
+
         public bool IsCurrentMoonCompanyMoon()
         {
             return StartOfRound.Instance.currentLevel.levelID == Const.COMPANY_BUILDING_MOON_ID;
+        }
+
+        private bool IsCurrentMoonGaletryWesleyMoon()
+        {
+            return StartOfRound.Instance.currentLevel.levelID == Const.GALETRY_MOON_ID;
+        }
+
+        public EntranceTeleport[] GetEntrancesTeleports()
+        {
+            if (_entrancesTeleportArray == null)
+            {
+                _entrancesTeleportArray = Object.FindObjectsByType<EntranceTeleport>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            }
+            return _entrancesTeleportArray;
         }
     }
 }

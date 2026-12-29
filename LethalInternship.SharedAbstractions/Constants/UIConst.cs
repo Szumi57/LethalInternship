@@ -33,18 +33,25 @@ namespace LethalInternship.SharedAbstractions.Constants
 
         public static readonly string[] TOOLTIP_COMMAND_FEEDBACK = {
         "[...]",// None = 0,
-        "[...]",// ExecutingCommand,
         "[Hands full]",// NoFreeSlotsAvailable,
         "[Cannot hold this item]",// CantHoldItem,
         "[Cannot take this item]",// TargetItemNotGrabbable,
         "[No more items to grab]",// NoItemsLeftToGrab,
         "[Thinking]",// Thinking,
+        "[Not holding any item]",// NotHoldingItems,
         "[Not holding any weapon]",// NotHoldingWeapon,
         "[This monster is unkillable]",// CantKillEnemy,
         "[Fleeing !]",// Fleeing,
         "[Combat too long, aborting...]",// CombatTooLong,
         "[The monster is not here]",// EnemyNotHere,
         "[The monster is too far]",// EnemyTooFar,
+        "[No cruiser found]",// NoVehicle,
+        "[No ship ? wtf]",// NoShip,
+        "[Can't sell on this moon]",// NoDesk,
+        "[No item found]",// NoItemFound,
+        "[Can't reach destination: No entrances found]",// NoEntrances,
+        "[Can't reach destination]",// NoPath,
+        "[No gathering point set]",// NoGathringPoint,
         };
 
         public static readonly string[] TOOLTIP_EXECUTING_COMMAND = {
@@ -63,6 +70,11 @@ namespace LethalInternship.SharedAbstractions.Constants
         "[Drop all items -> Cruiser]",// DropAllItemsInCruiser,
         "[Unloading cruiser]",// UnloadCruiser,
         "[Unloading gathering point]",// UnloadGatheringPoint,
+        "[Selling items in cruiser]",// SellItemsInCruiser,
+        "[Selling items in ship]",// SellItemsInShip,
+        "[Selling items on gathering point]",// SellItemsOnGatheringPoint,
+        "[Selling items on map]",// SellItemsOnMap,
+        "[Selling items in hands]",// SellItemsInHands,
         };
 
         public static string[] COMMANDS_BUTTON_STRING = {
@@ -98,6 +110,11 @@ namespace LethalInternship.SharedAbstractions.Constants
             "Drop all items in the cruiser", // DropAllItemsInCruiser,
             "Swap weapon", // SwapWeapon,
             "Use", // ActivateItem,
+            "Sell items in the cruiser", // SellItemsInCruiser,
+            "Sell items in the ship", // SellItemsInShip,
+            "Sell items on the gathering point", // SellItemsOnGatheringPoint,
+            "Sell all items", // SellItemsOnMap,
+            "Sell items in hands", // SellItemsInHands,
         };
 
         public static string[] CATEGORIES_STRING = {
@@ -124,6 +141,6 @@ namespace LethalInternship.SharedAbstractions.Constants
         public static string TOOLTIPBAR_NO_CRUISER = "No cruiser spawned !";
         public static string TOOLTIPBAR_NO_GATHERINGPOINT = "No gathering point set !";
         public static string TOOLTIPBAR_NO_INTERNS_TO_MANAGE = "Not managing any interns !";
-        public static string TOOLTIPBAR_NOT_IN_SPACE = "Not available in space.";
+        public static string TOOLTIPBAR_NOT_AVAILABLE = "You cannot use this command right now.";
     }
 }

@@ -2,30 +2,23 @@
 using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.CommandsControllers.Suits;
 using LethalInternship.Core.UI.Others;
+using LethalInternship.Core.UI.Rules;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.PluginRuntimeProvider;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace LethalInternship.Core.UI.CommandsControllers
 {
     public class CommandsAllController : MonoBehaviour
     {
         // Panels
-        public Image BGPanelUI = null!;
-        public GameObject QuickCommandsPanelUI = null!;
-        public GameObject PointerCommandsPanelUI = null!;
-        public GameObject AutoDefenseCommandsPanelUI = null!;
-        public GameObject CarryBehaviourCommandsPanelUI = null!;
-        public GameObject GotoCommandsPanelUI = null!;
-        public GameObject ScavengeCommandsPanelUI = null!;
+        [SerializeField] private List<UIPanelVisibility> panels = new List<UIPanelVisibility>();
 
         public GameObject ControllerFirstElement = null!;
 
@@ -38,6 +31,9 @@ namespace LethalInternship.Core.UI.CommandsControllers
         private Coroutine CoroutineUpdateCommandsUI = null!;
 
         private IVisibilityUI[] visibilityUIs = null!;
+        private CommandUIContext currentUIcontext;
+        private CommandUILayout currentLayout = CommandUILayout.Full;
+        private bool initialized;
 
         private InputAction inputActionInteract = null!;
         private InputAction inputActionDiscard = null!;
@@ -102,9 +98,9 @@ namespace LethalInternship.Core.UI.CommandsControllers
             UIManager.Instance.UpdateLastSelectedUI(null);
             EventSystem.current.SetSelectedGameObject(null);
 
+            currentLayout = CommandUILayout.Full;
+            initialized = false;
             CoroutineUpdateCommandsUI = StartCoroutine(UpdateCommandsUI());
-
-            SetAllVisible();
         }
 
         private void SetModNamePanelDescriptionFont(TMP_FontAsset font)
@@ -153,10 +149,6 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
             StartOfRound sor = StartOfRound.Instance;
 
-            bool? previousManagingInterns = null;
-            bool? previousVehicleAvailable = null;
-            bool? previousGatheringPointSet = null;
-            bool? previousRestrictedLocation = null;
             bool? previousController = null;
 
             GameObject? previousSelected = null;
@@ -165,40 +157,45 @@ namespace LethalInternship.Core.UI.CommandsControllers
             while (enabled)
             {
                 // Managing at least one intern ?
-                bool managingInterns = IdentitySelectionService.Instance.GetSelected()
-                                            .Any(x => IdentityManager.Instance.IsIdentityValidToCommand(x)
-                                                      && IdentityManager.Instance.IsIdentityCloseEnoughToCommand(x));
+                bool managingInterns = IdentitySelectionService.Instance.HasSelectedInternValidToCommand();
+
                 bool vehicleAvailable = InternManager.Instance.VehicleController != null;
                 bool gatheringPointSet = InternManager.Instance.GatheringPoint != null;
 
-                bool restrictedLocation = sor.inShipPhase
-                                            || sor.shipIsLeaving
-                                            || InternManager.Instance.IsCurrentMoonCompanyMoon();
+                bool restrictedLocation = !sor.inShipPhase && (sor.shipIsLeaving || !sor.shipHasLanded);
+
+                bool inShipPhase = sor.inShipPhase;
+                bool sellingLocation = InternManager.Instance.CanSellInCurrentMoon();
+                CommandUIMode mode;
+                if (inShipPhase)
+                    mode = CommandUIMode.InSpace;
+                else if (sellingLocation)
+                    mode = CommandUIMode.OnSellingMoon;
+                else
+                    mode = CommandUIMode.OnMoon;
+
+                CommandUIContext newUIcontext = new CommandUIContext(
+                    mode,
+                    currentLayout,
+                    managingInterns,
+                    vehicleAvailable,
+                    gatheringPointSet,
+                    restrictedLocation);
 
                 bool usingController = InputManager.Instance.IsUsingController;
                 CheckActiveSelectedUI(usingController);
 
-                bool stateChanged = managingInterns != previousManagingInterns
-                                || vehicleAvailable != previousVehicleAvailable
-                                || gatheringPointSet != previousGatheringPointSet
-                                || restrictedLocation != previousRestrictedLocation
-                                || usingController != previousController
-                                || (usingController && EventSystem.current.currentSelectedGameObject == null);
-
+                bool stateChanged = !initialized
+                                    || !currentUIcontext.Equals(newUIcontext)
+                                    || usingController != previousController
+                                    || (usingController && EventSystem.current.currentSelectedGameObject == null);
                 if (stateChanged)
                 {
-                    previousManagingInterns = managingInterns;
-                    previousVehicleAvailable = vehicleAvailable;
-                    previousGatheringPointSet = gatheringPointSet;
-                    previousRestrictedLocation = restrictedLocation;
+                    currentUIcontext = newUIcontext;
                     previousController = usingController;
+                    initialized = true;
 
-                    UpdateInteractability(
-                        managingInterns,
-                        vehicleAvailable,
-                        gatheringPointSet,
-                        restrictedLocation
-                    );
+                    ApplyUIState(currentUIcontext);
 
                     UpdateUIMessage(usingController);
                     UpdateActiveSelectedUI(usingController);
@@ -214,21 +211,23 @@ namespace LethalInternship.Core.UI.CommandsControllers
 
                         if (selected != null)
                         {
-                            IGroupUI? groupUI = selected.GetComponent<IGroupUI>();
-                            bool isOnSuitMenu = groupUI?.GroupUI == EnumUIGroups.SuitMenu
-                                                || groupUI?.GroupUI == EnumUIGroups.InternsList;
+                            IControllerUINavigationUI? navigationUI = selected.GetComponent<IControllerUINavigationUI>();
+                            EnumControllerUINavigationGroup group = navigationUI?.NavigationGroup ?? EnumControllerUINavigationGroup.None;
+
+                            bool isOnSuitMenu = group == EnumControllerUINavigationGroup.SuitMenu
+                                                || group == EnumControllerUINavigationGroup.InternsList;
 
                             if (isOnSuitMenu != wasOnSuitMenu)
                             {
                                 wasOnSuitMenu = isOnSuitMenu;
                                 if (isOnSuitMenu)
                                 {
-                                    UIManager.Instance.CommandsAllController.SetOnlyListInternsAndSuitCommandsVisible();
+                                    SetLayout(CommandUILayout.InternsAndSuit);
                                 }
                                 else
                                 {
-                                    UIManager.Instance.CommandsAllController.SetAllVisible();
-                                    if (groupUI?.GroupUI != EnumUIGroups.AutoDefenseButton // Moving to AutoDefenseButton ok
+                                    SetLayout(CommandUILayout.Full);
+                                    if (group != EnumControllerUINavigationGroup.AutoDefenseButton // Moving to AutoDefenseButton ok
                                         && ControllerFirstElement != null)
                                     {
                                         EventSystem.current.SetSelectedGameObject(ControllerFirstElement);
@@ -245,50 +244,15 @@ namespace LethalInternship.Core.UI.CommandsControllers
             }
         }
 
-        private void UpdateInteractability(bool managingInterns,
-                                           bool vehicleAvailable,
-                                           bool gatheringPointSet,
-                                           bool restrictedLocation)
+        private void ApplyUIState(CommandUIContext context)
         {
-            if (DebugConst.ALLOW_COMMANDS_ALWAYS)
+            foreach (IVisibilityUI ui in visibilityUIs)
             {
-                foreach (var ui in visibilityUIs)
-                    ui.SetInteractable(true);
-
-                return;
+                CommandUIResult result = CommandUIRules.Evaluate(ui, context);
+                ui.ApplyState(result);
             }
 
-            if (!managingInterns)
-            {
-                foreach (var ui in visibilityUIs)
-                {
-                    if (ui.GroupUI != EnumUIGroups.Other
-                        && ui.GroupUI != EnumUIGroups.Close)
-                        ui.SetInteractable(false, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NO_INTERNS_TO_MANAGE);
-                }
-
-                return;
-            }
-
-            foreach (var ui in visibilityUIs)
-            {
-                ui.SetInteractable(true);
-
-                switch (ui.GroupUI)
-                {
-                    case EnumUIGroups.VehicleGroupButtons:
-                        ui.SetInteractable(vehicleAvailable, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NO_CRUISER);
-                        break;
-                    case EnumUIGroups.GatheringPointGroupButtons:
-                        ui.SetInteractable(gatheringPointSet, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NO_GATHERINGPOINT);
-                        break;
-                }
-
-                if (restrictedLocation && !CanUseInRestrictedLocation(ui.GroupUI))
-                {
-                    ui.SetInteractable(false, tooltipMessageNotInteractable: UIConst.TOOLTIPBAR_NOT_IN_SPACE);
-                }
-            }
+            ApplyPanelVisibility(context.Layout);
         }
 
         private void UpdateUIMessage(bool usingController)
@@ -341,68 +305,39 @@ namespace LethalInternship.Core.UI.CommandsControllers
             }
         }
 
-        private static bool CanUseInRestrictedLocation(EnumUIGroups group)
+        public void SetLayout(CommandUILayout layout)
         {
-            return group == EnumUIGroups.InternsList
-                || group == EnumUIGroups.SuitMenu
-                || group == EnumUIGroups.AutoDefenseButton
-                || group == EnumUIGroups.NavigationGroupButtons
-                || group == EnumUIGroups.Other
-                || group == EnumUIGroups.Close
-                || group == EnumUIGroups.CarryItemBehaviourButton;
+            if (currentLayout == layout)
+                return;
+
+            currentLayout = layout;
+            currentUIcontext.Layout = layout;
+            ApplyUIState(currentUIcontext);
         }
 
-        public void SetAllVisible()
+        private void ApplyPanelVisibility(CommandUILayout layout)
         {
-            SetUIElementVisible(BGPanelUI, visible: true);
-            SetUIElementVisible(visibilityUIs.Select(x => x.Go), visible: true);
-            SetUIElementVisible(QuickCommandsPanelUI, visible: true);
-            SetUIElementVisible(PointerCommandsPanelUI, visible: true);
-            SetUIElementVisible(AutoDefenseCommandsPanelUI, visible: true);
-            SetUIElementVisible(CarryBehaviourCommandsPanelUI, visible: true);
-            SetUIElementVisible(GotoCommandsPanelUI, visible: true);
-            SetUIElementVisible(ScavengeCommandsPanelUI, visible: true);
-        }
-
-        public void SetOnlyListInternsAndSuitCommandsVisible()
-        {
-            foreach (var ui in visibilityUIs)
+            foreach (var panel in panels)
             {
-                if (ui.GroupUI == EnumUIGroups.SuitMenu
-                    || ui.GroupUI == EnumUIGroups.AutoDefenseButton)
+                if (panel.Panel == null)
+                    continue;
+
+                bool visible;
+                switch (layout)
                 {
-                    SetUIElementVisible(ui.Go, visible: true);
+                    case CommandUILayout.Full:
+                        visible = panel.VisibleInFull;
+                        break;
+                    case CommandUILayout.InternsAndSuit:
+                        visible = panel.VisibleInInternsAndSuit;
+                        break;
+                    default:
+                        visible = false;
+                        break;
                 }
-                else if (ui.GroupUI != EnumUIGroups.InternsList)
-                {
-                    SetUIElementVisible(ui.Go, visible: false);
-                }
+
+                panel.SetVisible(visible);
             }
-
-            SetUIElementVisible(BGPanelUI, visible: false);
-            SetUIElementVisible(QuickCommandsPanelUI, visible: false);
-            SetUIElementVisible(PointerCommandsPanelUI, visible: false);
-            SetUIElementVisible(AutoDefenseCommandsPanelUI, visible: true);
-            SetUIElementVisible(CarryBehaviourCommandsPanelUI, visible: false);
-            SetUIElementVisible(GotoCommandsPanelUI, visible: false);
-            SetUIElementVisible(ScavengeCommandsPanelUI, visible: false);
-        }
-
-        private void SetUIElementVisible(IEnumerable<GameObject> list, bool visible)
-        {
-            foreach (var go in list) SetUIElementVisible(go, visible);
-        }
-
-        private void SetUIElementVisible(GameObject go, bool visible)
-        {
-            if (go != null)
-                go.SetActive(visible);
-        }
-
-        private void SetUIElementVisible(Image img, bool visible)
-        {
-            if (img != null)
-                img.enabled = visible;
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using LethalInternship.Core.BehaviorTree;
 using LethalInternship.Core.Managers;
 using LethalInternship.SharedAbstractions.Constants;
+using LethalInternship.SharedAbstractions.Enums;
 using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using UnityEngine;
 using UnityEngine.AI;
@@ -13,10 +14,24 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
         {
             InternAI ai = context.InternAI;
 
+            if (!ai.NpcController.IsControllerInCruiser) // already exited
+            {
+                return BehaviourTreeStatus.Failure;
+            }
+
+            if (ai.CurrentCommand == EnumCommandTypes.GoToVehicle
+                || ai.CurrentCommand == EnumCommandTypes.ScavengingToCruiser
+                || ai.CurrentCommand == EnumCommandTypes.DropAllItemsInCruiser
+                || (ai.CurrentCommand == EnumCommandTypes.UnloadCruiser && context.TargetItem != null)
+                || (ai.CurrentCommand == EnumCommandTypes.FollowPlayer && ai.targetPlayer.inVehicleAnimation)) // need to stay in
+            {
+                return BehaviourTreeStatus.Failure;
+            }
+
             if (ai.DropAllObjectsCoroutineRunning)
             {
                 PluginLoggerHook.LogDebug?.Invoke("// No ExitVehicle, intern still dropping items");
-                return BehaviourTreeStatus.Success;
+                return BehaviourTreeStatus.Running;
             }
 
             VehicleController? vehicleController = InternManager.Instance.VehicleController;

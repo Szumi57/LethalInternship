@@ -22,7 +22,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
             }
 
             ai.GrabItemServerRpc(context.TargetItem.NetworkObject);
-            context.TargetItem = null;
+            context.ResetTargetItem();
             return BehaviourTreeStatus.Success;
         }
     }

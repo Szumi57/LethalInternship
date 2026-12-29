@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace LethalInternship.Core.UI.CommandsControllers.DualSwitch
 {
     public class ButtonDualSwitchChildController : MonoBehaviour,
-        IVisibilityUI,
+        IControllerUINavigationUI,
         IPointerEnterHandler,
         IPointerExitHandler,
         IPointerClickHandler,
@@ -19,9 +19,7 @@ namespace LethalInternship.Core.UI.CommandsControllers.DualSwitch
     {
         public System.Action<EnumClickSide> OnSideSelected = null!;
 
-        public GameObject Go { get; private set; } = null!;
-        public EnumUIGroups GroupUI = EnumUIGroups.AutoDefenseButton;
-        EnumUIGroups IGroupUI.GroupUI => this.GroupUI;
+        public EnumControllerUINavigationGroup NavigationGroup => EnumControllerUINavigationGroup.AutoDefenseButton;
 
         public EnumClickSide side;
 
@@ -41,7 +39,6 @@ namespace LethalInternship.Core.UI.CommandsControllers.DualSwitch
         void Awake()
         {
             SetAlpha(IconImage, 1f);
-            Go = this.gameObject;
         }
 
         void OnEnable()

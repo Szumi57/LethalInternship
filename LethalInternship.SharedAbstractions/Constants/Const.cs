@@ -59,6 +59,7 @@ namespace LethalInternship.SharedAbstractions.Constants
         public static readonly float DISTANCE_ITEMS_TO_ENTRANCE = 6f;
 
         public static readonly int COMPANY_BUILDING_MOON_ID = 3;
+        public static readonly int GALETRY_MOON_ID = 18;
 
         public static readonly float DISTANCE_NPCBODY_FROM_DOOR = 2.5f;
         public static readonly float TIMER_CHECK_DOOR = 0.9f;
@@ -117,8 +118,8 @@ namespace LethalInternship.SharedAbstractions.Constants
         // Go to position
         public static readonly float DISTANCE_START_RUNNING = 2f;
         public static readonly float DISTANCE_STOP_RUNNING = 7f;
-        public static readonly float DISTANCE_CLOSE_ENOUGH_HOR = 4f;
-        public static readonly float DISTANCE_CLOSE_ENOUGH_VER = 2f;
+        public static readonly float DISTANCE_CLOSE_ENOUGH_HOR = 3f;
+        public static readonly float DISTANCE_CLOSE_ENOUGH_VER = 2.5f;
         public static readonly float DISTANCE_TO_ENTRANCE = 1f;
         public static readonly float OUTSIDE_INSIDE_DISTANCE_LIMIT = 100f;
 
@@ -132,7 +133,7 @@ namespace LethalInternship.SharedAbstractions.Constants
         public static readonly float MAX_TIME_FREEZE_LOOKING_AROUND = 2f;
 
         // Cruiser vehicle
-        public static readonly float DISTANCE_TO_CRUISER = 10f;
+        public static readonly float DISTANCE_TO_CRUISER = 6f;
 
         // Front
         public static readonly Vector3 LEFT_FRONT_POS_CRUISER = new Vector3(-0.75f, -1f, 5.5f);

@@ -5,7 +5,9 @@ namespace LethalInternship.SharedAbstractions.Interns
 {
     public interface IInterestPoint
     {
+        Transform? Transform { get; }
         Vector3 Point { get; }
+        Vector3? Offset { get; }
         EnumCommandTypes? CommandType { get; }
         bool IsInvalid { get; }
 

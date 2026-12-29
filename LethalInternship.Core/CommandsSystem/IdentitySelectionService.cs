@@ -1,4 +1,5 @@
-﻿using LethalInternship.SharedAbstractions.Interns;
+﻿using LethalInternship.Core.Managers;
+using LethalInternship.SharedAbstractions.Interns;
 using System;
 using System.Collections.Generic;
 
@@ -148,6 +149,20 @@ namespace LethalInternship.Core.CommandsSystem
         public IReadOnlyCollection<IInternIdentity> GetSelected()
         {
             return _selected;
+        }
+
+        public bool HasSelectedInternValidToCommand()
+        {
+            foreach (IInternIdentity identity in _selected)
+            {
+                if (IdentityManager.Instance.IsIdentityValidToCommand(identity)
+                    && IdentityManager.Instance.IsIdentityCloseEnoughToCommand(identity))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void Reset()

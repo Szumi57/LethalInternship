@@ -8,11 +8,18 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
     {
         public BehaviourTreeStatus Action(BTContext context)
         {
-            context.TargetItem = FirstItemInCruiser();
+            GrabbableObject? item = FirstItemInCruiser(context);
+            if (item == null)
+            {
+                context.InternAI.SetCommandFeedback(SharedAbstractions.Enums.EnumTempCommandFeedback.NoItemFound);
+                return BehaviourTreeStatus.Failure;
+            }
+            context.SetDestination(item: item);
+
             return BehaviourTreeStatus.Success;
         }
 
-        private GrabbableObject? FirstItemInCruiser()
+        private GrabbableObject? FirstItemInCruiser(BTContext context)
         {
             var grabbableObjectsList = InternManager.Instance.GetGrabbableObjectsList();
             for (int i = 0; i < grabbableObjectsList.Count; i++)
@@ -50,7 +57,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 }
 
                 // Grabbable object ?
-                if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject, forcePickUp: true))
+                context.ForcePickup = true;
+                if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject, forcePickUp: context.ForcePickup))
                 {
                     continue;
                 }

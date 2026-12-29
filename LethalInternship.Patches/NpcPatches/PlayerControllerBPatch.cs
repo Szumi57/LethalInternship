@@ -270,24 +270,21 @@ namespace LethalInternship.Patches.NpcPatches
             }
 
             // Check if we hold interns
-            IInternAI[] internsAIsHoldByPlayer = InternManagerProvider.Instance.GetInternsAiHoldByPlayer((int)__instance.playerClientId);
-            if (internsAIsHoldByPlayer.Length > 0)
+            List<IInternAI> internsAIsHoldByPlayer = InternManagerProvider.Instance.GetInternsAiHoldByPlayer((int)__instance.playerClientId);
+            IInternAI internAIHeld;
+            for (int i = 0; i < internsAIsHoldByPlayer.Count; i++)
             {
-                IInternAI internAIHeld;
-                for (int i = 0; i < internsAIsHoldByPlayer.Length; i++)
+                internAIHeld = internsAIsHoldByPlayer[i];
+                switch (causeOfDeath)
                 {
-                    internAIHeld = internsAIsHoldByPlayer[i];
-                    switch (causeOfDeath)
-                    {
-                        case CauseOfDeath.Gravity:
-                        case CauseOfDeath.Blast:
-                        case CauseOfDeath.Suffocation:
-                        case CauseOfDeath.Drowning:
-                        case CauseOfDeath.Abandoned:
-                            PluginLoggerHook.LogDebug?.Invoke($"SyncKillIntern on held intern by {__instance.playerUsername} {__instance.playerClientId} on LOCAL client, Intern #{internAIHeld.NpcController.Npc.playerClientId}");
-                            internAIHeld.SyncKillIntern(bodyVelocity, spawnBody, causeOfDeath, deathAnimation, positionOffset);
-                            break;
-                    }
+                    case CauseOfDeath.Gravity:
+                    case CauseOfDeath.Blast:
+                    case CauseOfDeath.Suffocation:
+                    case CauseOfDeath.Drowning:
+                    case CauseOfDeath.Abandoned:
+                        PluginLoggerHook.LogDebug?.Invoke($"SyncKillIntern on held intern by {__instance.playerUsername} {__instance.playerClientId} on LOCAL client, Intern #{internAIHeld.NpcController.Npc.playerClientId}");
+                        internAIHeld.SyncKillIntern(bodyVelocity, spawnBody, causeOfDeath, deathAnimation, positionOffset);
+                        break;
                 }
             }
 

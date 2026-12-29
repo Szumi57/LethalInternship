@@ -20,11 +20,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
 
         public bool Condition(BTContext context)
         {
-            bool isCommandThis = commandTypes.Contains(context.InternAI.CurrentCommand);
-            if (isCommandThis)
-                context.InternAI.SetCommandFeedback(EnumTempCommandFeedback.ExecutingCommand);
-
-            return isCommandThis;
+            return commandTypes.Contains(context.InternAI.CurrentCommand);
         }
     }
 }

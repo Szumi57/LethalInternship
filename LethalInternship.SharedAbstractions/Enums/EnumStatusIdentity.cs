@@ -4,6 +4,6 @@
     {
         Available,
         ToDrop,
-        Spawned
+        Spawned,
     }
 }

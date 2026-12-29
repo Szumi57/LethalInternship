@@ -32,10 +32,9 @@ namespace LethalInternship.SharedAbstractions.Interns
         EnumCommandTypes CurrentCommand { get; }
         IPointOfInterest? GetPointOfInterest();
         void AssignOrder(Order order);
+        void SetFallbackCommand(bool playVoice = true);
         void SetCommandToFollowPlayer(bool playVoice = true);
-        void SetCommandToScavengingToShip();
-        void SetCommandToScavengingToCruiser();
-        void SetCommandToScavengingToGatheringPoint();
+        void SetCommandToScavenging(EnumCommandTypes scavengingTo);
         void SetCommandToFetchItem(GrabbableObject itemToFetch);
         void SetCommandTo(IPointOfInterest pointOfInterest, bool playVoice = true);
         void SetCommandToAttackEnemy(EnemyAI enemy);
@@ -46,6 +45,12 @@ namespace LethalInternship.SharedAbstractions.Interns
         void SetCommandToUnloadFromGatheringPoint();
         void SetCommandToWaitForCommand(bool wait);
 
+        void SetCommandToSellItemsInCruiser();
+        void SetCommandToSellItemsInShip();
+        //void SetCommandToSellItemsOnGatheringPoint();
+        void SetCommandToSellItemsOnMap();
+        void SetCommandToSellItemsInHands();
+
         EnumTempCommandFeedback TempCommandFeedback { get; }
         void SetCommandFeedback(EnumTempCommandFeedback commandFeedback);
         void OnCollisionWithCruiser();
@@ -55,11 +60,22 @@ namespace LethalInternship.SharedAbstractions.Interns
 
         void SyncJump();
         void SyncLandFromJump(bool fallHard);
-        void DropItem(GrabbableObject itemToDrop);
+
         GrabbableObject? ChooseFirstPickedUpItem(EnumOptionsGetItems options);
         GrabbableObject? ChooseLastPickedUpItem(EnumOptionsGetItems options);
+        void DropItem(GrabbableObject itemToDrop,
+                      bool placeObject = false,
+                      NetworkObject parentObjectTo = null!,
+                      Vector3 placePosition = default(Vector3));
         void DropTwoHandItem();
-        void DropAllItems(EnumOptionsGetItems dropOptions, bool waitBetweenItems = true);
+        void DropAllItems(EnumOptionsGetItems dropOptions,
+                          bool waitBetweenItems = true,
+                          bool placeObject = false,
+                          NetworkObject parentObjectTo = null!,
+                          Vector3 placePosition = default(Vector3));
+        void DropAllItemsOnCounter(EnumOptionsGetItems dropOptions,
+                                          DepositItemsDesk depositItemsDesk,
+                                          bool waitBetweenItems = true);
         void StopSinkingState();
 
         Action<IInternAI>? OnInternDead { get; set; }
@@ -95,7 +111,12 @@ namespace LethalInternship.SharedAbstractions.Interns
         void SyncDisableJetpackMode();
         void UpdateInternAnimationServerRpc(int animationState, float animationSpeed);
         void SyncUpdateInternRotationAndLook(string stateIndicator, Vector3 direction, int intEnumObjectsLookingAt, Vector3 playerEyeToLookAt, Vector3 positionToLookAt);
-        void SyncUpdateInternPosition(Vector3 newPos, bool inElevator, bool inShipRoom, bool exhausted, bool isPlayerGrounded);
+        void SyncUpdateInternPosition(Vector3 newPos,
+                                      Vector3 meshPos,
+                                      bool inElevator,
+                                      bool inShipRoom,
+                                      bool exhausted,
+                                      bool isPlayerGrounded);
         void SyncSetFaceUnderwaterServerRpc(bool isUnderwater);
         string GetSizedBillboardStateIndicator();
         void HealthRegen();
@@ -108,6 +129,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         Action<IInternAI>? OnOwnerChanged { get; set; }
         void SyncAssignTargetAndSetMovingTo(PlayerControllerB newTarget);
         void GrabInternServerRpc(ulong idPlayerGrabberController);
+        void GrabInternLocal(ulong idPlayerGrabberController);
 
         Action<IInternAI>? OnHeldItemsChanged { get; set; }
         List<GrabbableObject> GetHeldGrabbableObjects();
@@ -136,7 +158,8 @@ namespace LethalInternship.SharedAbstractions.Interns
 
         // RadMech
         void SyncSetTargetToThreatServerRpc(NetworkObjectReference radMechNOR, Vector3 lastSeenPos);
-
+        // Turret
+        void SetTurretDanger(Turret turret);
         bool IsTalking();
     }
 }

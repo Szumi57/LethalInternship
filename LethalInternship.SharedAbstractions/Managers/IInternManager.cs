@@ -46,10 +46,10 @@ namespace LethalInternship.SharedAbstractions.Managers
         int GetDamageFromSlimeIfIntern(PlayerControllerB player);
         IInternAI? GetInternAIIfLocalIsOwner(int index);
         void GetAliveAndSpawnInternsAI(List<IInternAI> result);
-        IInternAI[] GetInternsAIOwnedByLocal();
+        List<IInternAI> GetInternsAIOwnedByLocal();
         void GetAliveAndSpawnInternsAIOwnedByLocal(List<IInternAI> result);
         IInternAI? GetInternAiOwnerOfObject(GrabbableObject grabbableObject);
-        IInternAI[] GetInternsAiHoldByPlayer(int idPlayerHolder);
+        List<IInternAI> GetInternsAiHoldByPlayer(int idPlayerHolder);
         IInternIdentity? GetIdentityAssociatedWithBody(PlayerControllerB body);
 
         void ExecuteOrder(Order order);
@@ -108,6 +108,14 @@ namespace LethalInternship.SharedAbstractions.Managers
 
         void GetListOfAvailableSuitIDs(List<int> indexesSpawnedSuits);
 
+        DepositItemsDesk? GetDepositItemsDesk();
+
+        bool CanSellInCurrentMoon();
         bool IsCurrentMoonCompanyMoon();
+        bool IsShipReachable();
+        void SetInternGrabbedByWithNewRagdollObjectServerRpc(int idInternController,
+                                                             int idPlayerHolder);
+
+        bool IsRagdollBodyRegistred(RagdollGrabbableObject rgo);
     }
 }

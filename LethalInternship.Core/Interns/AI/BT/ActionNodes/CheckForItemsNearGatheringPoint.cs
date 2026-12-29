@@ -9,11 +9,18 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
     {
         public BehaviourTreeStatus Action(BTContext context)
         {
-            context.TargetItem = FirstItemNearGatheringPoint();
+            GrabbableObject? item = FirstItemNearGatheringPoint(context);
+            if (item == null)
+            {
+                context.InternAI.SetCommandFeedback(SharedAbstractions.Enums.EnumTempCommandFeedback.NoItemFound);
+                return BehaviourTreeStatus.Failure;
+            }
+            context.SetDestination(item: item);
+
             return BehaviourTreeStatus.Success;
         }
 
-        private GrabbableObject? FirstItemNearGatheringPoint()
+        private GrabbableObject? FirstItemNearGatheringPoint(BTContext context)
         {
             if (InternManager.Instance.GatheringPoint == null)
                 return null;
@@ -48,7 +55,8 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                 }
 
                 // Grabbable object ?
-                if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject, forcePickUp: true))
+                context.ForcePickup = true;
+                if (!InternManager.Instance.IsGrabbableObjectGrabbable(grabbableObject, forcePickUp: context.ForcePickup))
                 {
                     continue;
                 }

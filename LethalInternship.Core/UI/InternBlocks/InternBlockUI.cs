@@ -3,7 +3,6 @@ using LethalInternship.Core.Managers;
 using LethalInternship.Core.UI.Others;
 using LethalInternship.SharedAbstractions.Constants;
 using LethalInternship.SharedAbstractions.Enums;
-using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
 using System.Collections;
 using System.Text;
@@ -16,7 +15,7 @@ namespace LethalInternship.Core.UI.InternBlocks
 {
     public class InternBlockUI : MonoBehaviour,
         IRefreshableUI,
-        IGroupUI,
+        IControllerUINavigationUI,
         IPointerEnterHandler,
         IPointerExitHandler,
         IPointerClickHandler,
@@ -45,7 +44,6 @@ namespace LethalInternship.Core.UI.InternBlocks
 
         public Image BackgroundImage = null!;
 
-        public Image ObjectiveIcon = null!;
         public Image BehaviourIcon = null!;
 
         public Sprite[] ObjectiveSprites = null!;
@@ -69,14 +67,13 @@ namespace LethalInternship.Core.UI.InternBlocks
         private bool isPointerOver;
         private bool isSelected;
 
-        private EnumObjectiveIcon currentObjective = EnumObjectiveIcon.Follow;
         private bool isNotInteractable;
         private string tooltipMessageNotInteractable = string.Empty;
         private string tooltipMessage => isNotInteractable ? tooltipMessageNotInteractable : SetTooltipMessage();
 
         private bool isStateValid => !isNotInteractable && IdentityManager.Instance.IsIdentityValidToCommand(identity);
 
-        public EnumUIGroups GroupUI => EnumUIGroups.InternsList;
+        public EnumControllerUINavigationGroup NavigationGroup => EnumControllerUINavigationGroup.InternsList;
 
         void OnEnable()
         {
@@ -96,6 +93,9 @@ namespace LethalInternship.Core.UI.InternBlocks
                 typingCoroutine = StartCoroutine(TypeText());
                 cursorCoroutine = StartCoroutine(CursorBlink());
             }
+
+            TooltipBar.TooltipBarUI.OnHold -= Tooltipbar_OnHold;
+            TooltipBar.TooltipBarUI.OnHold += Tooltipbar_OnHold;
         }
 
         public void SetInteractable(bool interactable, string tooltipMessageNotInteractable = null!)
@@ -116,8 +116,11 @@ namespace LethalInternship.Core.UI.InternBlocks
             // Typing animation
             NameText.text = string.Empty;
             currentText = string.Empty;
-            typingCoroutine = StartCoroutine(TypeText());
-            cursorCoroutine = StartCoroutine(CursorBlink());
+            if (this.gameObject.activeSelf)
+            {
+                typingCoroutine = StartCoroutine(TypeText());
+                cursorCoroutine = StartCoroutine(CursorBlink());
+            }
 
             Refresh();
         }
@@ -125,25 +128,22 @@ namespace LethalInternship.Core.UI.InternBlocks
         public void Refresh()
         {
             ItemCountText.transform.parent.gameObject.SetActive(isStateValid);
-            ObjectiveIcon.transform.parent.gameObject.SetActive(isStateValid);
-            ObjectiveIcon.transform.parent.gameObject.SetActive(isStateValid);
+            BehaviourIcon.transform.parent.gameObject.SetActive(isStateValid);
 
             if (isStateValid)
             {
                 UpdateItemCount();
-                UpdateObjective();
                 UpdateBehaviour();
-            }
-            else if (!identity.Alive)
-            {
-                // Dead
-                ObjectiveIcon.transform.parent.gameObject.SetActive(true);
-                BehaviourIcon.sprite = SpriteDead;
-                StopHover();
             }
             else
             {
                 StopHover();
+            }
+
+            if (!identity.Alive)
+            {
+                // Dead
+                BehaviourIcon.sprite = SpriteDead;
             }
         }
 
@@ -156,79 +156,6 @@ namespace LethalInternship.Core.UI.InternBlocks
             if (intern != null)
             {
                 ItemCountText.text = intern.GetNbHeldItems().ToString();
-            }
-        }
-
-        public void UpdateObjective()
-        {
-            if (!isStateValid) return;
-
-            ObjectiveIcon.transform.parent.gameObject.SetActive(true);
-
-            if (ObjectiveSprites == null
-                || ObjectiveSprites.Length == 0
-                || identity == null
-                || identity.InternAI == null)
-            {
-                PluginLoggerHook.LogWarning?.Invoke($"InternBlockUI no objective sprites available !");
-                return;
-            }
-
-            currentObjective = GetObjectiveFromCommand(identity.InternAI.CurrentCommand);
-            ObjectiveIcon.sprite = ObjectiveSprites[(int)currentObjective];
-        }
-
-        private EnumObjectiveIcon GetObjectiveFromCommand(EnumCommandTypes commandType)
-        {
-            switch (commandType)
-            {
-                case EnumCommandTypes.None:
-                    return EnumObjectiveIcon.None;
-
-                case EnumCommandTypes.FollowPlayer:
-                    return EnumObjectiveIcon.Follow;
-
-                case EnumCommandTypes.GoToVehicle:
-                    return EnumObjectiveIcon.Vehicle;
-
-                case EnumCommandTypes.GoToPosition:
-                    return EnumObjectiveIcon.ToPosition;
-
-                case EnumCommandTypes.WaitForCommand:
-                    return currentObjective;
-
-                case EnumCommandTypes.ScavengingToShip:
-                    return EnumObjectiveIcon.Scavenge;
-
-                case EnumCommandTypes.ScavengingToCruiser:
-                    return EnumObjectiveIcon.Scavenge;
-
-                case EnumCommandTypes.ScavengingToGatheringPoint:
-                    return EnumObjectiveIcon.Scavenge;
-
-                case EnumCommandTypes.GoFetchItem:
-                    return EnumObjectiveIcon.FetchItem;
-
-                case EnumCommandTypes.Kill:
-                    return EnumObjectiveIcon.Fighting;
-
-                case EnumCommandTypes.DropAllItemsToShip:
-                    return EnumObjectiveIcon.DropItem;
-
-                case EnumCommandTypes.DropAllItemsOnGatheringPoint:
-                    return EnumObjectiveIcon.DropItem;
-
-                case EnumCommandTypes.DropAllItemsInCruiser:
-                    return EnumObjectiveIcon.DropItem;
-
-                case EnumCommandTypes.UnloadCruiser:
-                    return EnumObjectiveIcon.DropItem;
-
-                case EnumCommandTypes.UnloadGatheringPoint:
-                    return EnumObjectiveIcon.DropItem;
-
-                default:
-                    return EnumObjectiveIcon.None;
             }
         }
 
@@ -246,7 +173,10 @@ namespace LethalInternship.Core.UI.InternBlocks
 
         private void StopHover()
         {
-            SetAlpha(BackgroundImage, 100f / 255f);
+            if (isStateValid)
+                SetAlpha(BackgroundImage, 100f / 255f);
+            else
+                SetAlpha(BackgroundImage, 25f / 255f);
         }
 
         private void SetAlpha(Image image, float transparency)
@@ -262,6 +192,9 @@ namespace LethalInternship.Core.UI.InternBlocks
 
         private void StopTypeTextCoroutine()
         {
+            if (!this.gameObject.activeSelf)
+                return;
+
             StopAllCoroutines();
             NameText.text = string.Empty;
             currentText = string.Empty;
@@ -308,14 +241,12 @@ namespace LethalInternship.Core.UI.InternBlocks
             _sb.Append(identity.InternAI.GetNbHeldItems().ToString());
             _sb.Append(" items] ");
 
-            if (identity.InternAI.TempCommandFeedback == EnumTempCommandFeedback.ExecutingCommand)
-            {
-                if (identity.InternAI.PendingCommand == EnumCommandTypes.WaitForCommand)
-                    _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.CurrentCommand]);
-                else
-                    _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.PendingCommand]);
-            }
+            if (identity.InternAI.PendingCommand == EnumCommandTypes.WaitForCommand)
+                _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.CurrentCommand]);
             else
+                _sb.Append(UIConst.TOOLTIP_EXECUTING_COMMAND[(int)identity.InternAI.PendingCommand]);
+
+            if (identity.InternAI.TempCommandFeedback != EnumTempCommandFeedback.None)
                 _sb.Append(UIConst.TOOLTIP_COMMAND_FEEDBACK[(int)identity.InternAI.TempCommandFeedback]);
 
             _sb.Append(" ");
@@ -338,6 +269,16 @@ namespace LethalInternship.Core.UI.InternBlocks
             isHovered = highlighted;
 
             if (isHovered)
+                StartHover();
+            else
+                StopHover();
+        }
+
+        private void Tooltipbar_OnHold(bool holding)
+        {
+            if (!isStateValid) return;
+
+            if (holding)
                 StartHover();
             else
                 StopHover();

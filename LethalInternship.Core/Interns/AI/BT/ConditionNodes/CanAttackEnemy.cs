@@ -12,7 +12,9 @@ namespace LethalInternship.Core.Interns.AI.BT.ConditionNodes
 
             if (context.CurrentEnemy == null)
             {
-                PluginLoggerHook.LogError?.Invoke("CanAttackEnemy Condition, CurrentEnemy is null");
+                if (context.TurretWithLOS == null)
+                    PluginLoggerHook.LogError?.Invoke("CanAttackEnemy Condition, CurrentEnemy is null");
+
                 return false;
             }
 

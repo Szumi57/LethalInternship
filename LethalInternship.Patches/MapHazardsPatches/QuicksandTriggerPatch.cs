@@ -1,7 +1,6 @@
 ﻿using GameNetcodeStuff;
 using HarmonyLib;
 using LethalInternship.SharedAbstractions.Enums;
-using LethalInternship.SharedAbstractions.Hooks.PluginLoggerHooks;
 using LethalInternship.SharedAbstractions.Interns;
 using LethalInternship.SharedAbstractions.ManagerProviders;
 using LethalInternship.SharedAbstractions.Parameters;
@@ -35,7 +34,8 @@ namespace LethalInternship.Patches.MapHazardsPatches
                 internAI = enemyAICollisionDetect.mainScript as IInternAI;
             }
 
-            if (internAI == null)
+            if (internAI == null
+                || internAI.NpcController == null)
             {
                 return;
             }
@@ -79,10 +79,10 @@ namespace LethalInternship.Patches.MapHazardsPatches
             if (internAI.NpcController.CheckConditionsForSinkingInQuicksandIntern())
             {
                 // Being sinking
-                internController.sourcesCausingSinking++;
-                internController.isMovementHindered++;
-                PluginLoggerHook.LogDebug?.Invoke($"playerScript {internController.playerClientId} ++isMovementHindered {internController.isMovementHindered}");
-                internController.hinderedMultiplier *= __instance.movementHinderance;
+                internController.sourcesCausingSinking = Mathf.Min(internController.sourcesCausingSinking + 1, 1);
+                internController.isMovementHindered = Mathf.Min(internController.isMovementHindered + 1, 1);
+                //PluginLoggerHook.LogDebug?.Invoke($"{internController.playerUsername} ++isMovementHindered {internController.isMovementHindered}");
+                //internController.hinderedMultiplier *= __instance.movementHinderance;
                 if (__instance.isWater)
                 {
                     internController.sinkingSpeedMultiplier = 0f;
@@ -109,7 +109,6 @@ namespace LethalInternship.Patches.MapHazardsPatches
             EnemyAICollisionDetect enemyAICollisionDetect = other.gameObject.GetComponent<EnemyAICollisionDetect>();
             if (enemyAICollisionDetect != null
                 && enemyAICollisionDetect.mainScript != null
-                && enemyAICollisionDetect.mainScript.IsOwner
                 && !enemyAICollisionDetect.mainScript.isEnemyDead)
             {
                 internAI = enemyAICollisionDetect.mainScript as IInternAI;

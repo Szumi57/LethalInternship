@@ -25,6 +25,7 @@ namespace LethalInternship.SharedAbstractions.Interns
         bool UpdatePositionForNewlyJoinedClient { get; set; }
         public int PlayerMask { get; set; }
 
+        float Speed { get; }
         bool IsTouchingGround { get; set; }
         EnemyAI? EnemyInAnimationWith { get; set; }
         bool IsControllerInCruiser { get; set; }
@@ -64,7 +65,6 @@ namespace LethalInternship.SharedAbstractions.Interns
         void SetTurnBodyTowardsDirection(Vector3 direction);
         void ApplyUpdateInternAnimationsNotOwner(int animationState, float animationSpeed);
         void RefreshBillBoardPosition();
-        void ReParentNotSpawnedTransform(Transform newParent);
         void SetAnimationBoolForItem(string animationString, bool value);
         void PlayAudibleNoiseIntern(Vector3 noisePosition,
                                     float noiseRange = 10f,
