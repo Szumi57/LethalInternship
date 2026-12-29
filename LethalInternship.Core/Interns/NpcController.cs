@@ -1199,28 +1199,13 @@ namespace LethalInternship.Core.Interns
             {
                 Npc.sinkingValue = Mathf.Clamp(Npc.sinkingValue - Time.deltaTime * 0.75f, 0f, 0.70f);
             }
-            if (Npc.sinkingValue > 0.73f || Npc.isUnderwater)
+            if (Npc.sinkingValue > 0.73f)
             {
-                if (!wasUnderwaterLastFrame)
-                {
-                    wasUnderwaterLastFrame = true;
-                    Npc.waterBubblesAudio.Play();
-                }
                 Npc.voiceMuffledByEnemy = true;
                 Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
                 occludeAudioComponent.overridingLowPass = true;
                 occludeAudioComponent.lowPassOverride = 600f;
                 Npc.waterBubblesAudio.volume = Mathf.Clamp(Npc.currentVoiceChatAudioSource.volume, 0f, 1f);
-            }
-            else if (wasUnderwaterLastFrame)
-            {
-                Npc.waterBubblesAudio.Stop();
-                wasUnderwaterLastFrame = false;
-                Npc.voiceMuffledByEnemy = false;
-            }
-            else
-            {
-                Npc.statusEffectAudio.volume = 1f;
             }
         }
         /// <summary>
@@ -2358,16 +2343,20 @@ namespace LethalInternship.Core.Interns
                     // hysteresis
                     if (!Npc.isUnderwater
                         && waterBounds.Contains(Npc.gameplayCamera.transform.position))
+                    {
                         Npc.isUnderwater = true;
-
+                    }
                     if (Npc.isUnderwater
                         && headY > waterSurfaceY + 0.3f)
+                    {
                         Npc.isUnderwater = false;
+                    }
+                    SetEffectsUnderwater(underwater: Npc.isUnderwater);
 
                     // Keep head over water
                     if (Npc.isUnderwater)
                     {
-                        float headOffset = 0.23f;
+                        float headOffset = 0.3f;
                         float sinking = Mathf.Max(0f, waterSurfaceY - headY + headOffset);
                         Vector3 targetPosition = Npc.transform.position + Vector3.up * sinking;
 
@@ -2383,6 +2372,13 @@ namespace LethalInternship.Core.Interns
                             Npc.transform.position,
                             Time.deltaTime * 3f);
                     }
+                }
+                else if (wasUnderwaterLastFrame)
+                {
+                    Npc.statusEffectAudio.volume = 1f;
+                    wasUnderwaterLastFrame = false;
+                    Npc.voiceMuffledByEnemy = false;
+                    Npc.isUnderwater = false;
                 }
             }
 
@@ -2425,6 +2421,34 @@ namespace LethalInternship.Core.Interns
             //        return;
             //    }
             //}
+        }
+
+        private void SetEffectsUnderwater(bool underwater)
+        {
+            if (underwater)
+            {
+                if (!wasUnderwaterLastFrame)
+                {
+                    wasUnderwaterLastFrame = true;
+                    Npc.waterBubblesAudio.Play();
+                }
+                Npc.voiceMuffledByEnemy = true;
+                Npc.statusEffectAudio.volume = Mathf.Lerp(Npc.statusEffectAudio.volume, 0f, 4f * Time.deltaTime);
+                occludeAudioComponent.overridingLowPass = true;
+                occludeAudioComponent.lowPassOverride = 600f;
+                Npc.waterBubblesAudio.volume = Mathf.Clamp(Npc.currentVoiceChatAudioSource.volume, 0f, 1f);
+            }
+            else
+            {
+                Npc.waterBubblesAudio.Stop();
+                if (wasUnderwaterLastFrame)
+                {
+                    wasUnderwaterLastFrame = false;
+                    Npc.statusEffectAudio.volume = 1f;
+                    occludeAudioComponent.overridingLowPass = false;
+                    Npc.voiceMuffledByEnemy = false;
+                }
+            }
         }
 
         /// <summary>

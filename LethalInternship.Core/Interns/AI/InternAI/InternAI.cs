@@ -59,7 +59,6 @@ namespace LethalInternship.Core.Interns.AI
         public Collider InternBodyCollider = null!;
         private Dictionary<string, Component> dictComponentByCollider = null!;
         private EnumStateControllerMovement StateControllerMovement;
-        private Vector3 fallingVector = new Vector3();
         private float updateDestinationIntervalInternAI;
 
         private InternNavigator internNavigator = new InternNavigator();
@@ -609,7 +608,6 @@ namespace LethalInternship.Core.Interns.AI
                     && !shouldFreeMovement)
                 {
                     StateControllerMovement = EnumStateControllerMovement.FollowAgent;
-                    fallingVector = Vector3.zero;
                     TeleportAgentAIAndBody(IsTouchingGroundTimedCheck.GetGroundHit(NpcController.Npc.thisPlayerBody.position).point);
                     //Debug.Log($"{NpcController.Npc.playerUsername} ============= NpcController.Npc.transform.position {NpcController.Npc.transform.position}");
                 }
