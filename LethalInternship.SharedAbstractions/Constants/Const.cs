@@ -59,6 +59,7 @@ namespace LethalInternship.SharedAbstractions.Constants
         public static readonly float DISTANCE_ITEMS_TO_ENTRANCE = 6f;
 
         public static readonly int COMPANY_BUILDING_MOON_ID = 3;
+        public static readonly int GALETRY_MOON_ID = 18;
 
         public static readonly float DISTANCE_NPCBODY_FROM_DOOR = 2.5f;
         public static readonly float TIMER_CHECK_DOOR = 0.9f;

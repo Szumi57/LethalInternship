@@ -1,4 +1,5 @@
 ﻿using LethalInternship.Core.Interns.AI.AStar;
+using LethalInternship.SharedAbstractions.Constants;
 using UnityEngine;
 
 namespace LethalInternship.Core.Managers
@@ -33,9 +34,12 @@ namespace LethalInternship.Core.Managers
                 Debug.Log("Building shipGrid A* graph");
                 _shipGrid.BuildGrid();
 
-                _debugRendererShipObject = new GameObject("NavigationShipGridDebug");
-                NavigationGridRenderer renderer = _debugRendererShipObject.AddComponent<NavigationGridRenderer>();
-                renderer.Initialize(_shipGrid);
+                if (DebugConst.DRAW_LINES)
+                {
+                    _debugRendererShipObject = new GameObject("NavigationShipGridDebug");
+                    NavigationGridRenderer renderer = _debugRendererShipObject.AddComponent<NavigationGridRenderer>();
+                    renderer.Initialize(_shipGrid);
+                }
             }
 
             return _shipGrid;
@@ -62,9 +66,12 @@ namespace LethalInternship.Core.Managers
                 Debug.Log("Building companyMoonGrid A* graph");
                 _companyMoonGrid.BuildGrid();
 
-                _debugRendererCompanyMoonGridObject = new GameObject("NavigationCompanyMoonGridDebug");
-                NavigationGridRenderer renderer = _debugRendererCompanyMoonGridObject.AddComponent<NavigationGridRenderer>();
-                renderer.Initialize(_companyMoonGrid);
+                if (DebugConst.DRAW_LINES)
+                {
+                    _debugRendererCompanyMoonGridObject = new GameObject("NavigationCompanyMoonGridDebug");
+                    NavigationGridRenderer renderer = _debugRendererCompanyMoonGridObject.AddComponent<NavigationGridRenderer>();
+                    renderer.Initialize(_companyMoonGrid);
+                }
             }
 
             return _companyMoonGrid;

@@ -109,7 +109,6 @@ namespace LethalInternship.Patches.MapHazardsPatches
             EnemyAICollisionDetect enemyAICollisionDetect = other.gameObject.GetComponent<EnemyAICollisionDetect>();
             if (enemyAICollisionDetect != null
                 && enemyAICollisionDetect.mainScript != null
-                && enemyAICollisionDetect.mainScript.IsOwner
                 && !enemyAICollisionDetect.mainScript.isEnemyDead)
             {
                 internAI = enemyAICollisionDetect.mainScript as IInternAI;

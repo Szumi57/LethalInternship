@@ -77,7 +77,7 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
                                 context.DestinationTransform,
                                 InternManager.Instance.VehicleController);
 
-            Debug.Log($"{ai.Npc.playerUsername} isPos={!isEnemy && !isItem && !isCruiser}, DestTransform ({context.DestinationTransform?.name}), s={ai.NpcController.Speed:F1}");
+            //Debug.Log($"{ai.Npc.playerUsername} isPos={!isEnemy && !isItem && !isCruiser}, DestTransform ({context.DestinationTransform?.name}), s={ai.NpcController.Speed:F1}");
             bool reached;
             if (context.SelectedEntrance != null)
             {
@@ -404,12 +404,12 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
             if (elapsed >= LowSpeedDuration)
             {
-                Debug.Log($"{ai.Npc.playerUsername} Stuck for {elapsed:F1}s !");
+                //Debug.Log($"{ai.Npc.playerUsername} Stuck for {elapsed:F1}s !");
                 lowSpeedStartTime = -1f;
                 return true;
             }
 
-            Debug.Log($"{ai.Npc.playerUsername} Low speed for {elapsed:F1}s < {LowSpeedDuration}");
+            //Debug.Log($"{ai.Npc.playerUsername} Low speed for {elapsed:F1}s < {LowSpeedDuration}");
             return false;
         }
 

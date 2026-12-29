@@ -364,7 +364,7 @@ namespace LethalInternship.Core.Interns.AI
                 }
 
                 SetAgent(enabled: false);
-
+                this.transform.position = Npc.transform.position;
                 return;
             }
 
@@ -661,6 +661,11 @@ namespace LethalInternship.Core.Interns.AI
                 }
 
                 UpdateProgressiveTeleport();
+                return;
+            }
+
+            if (!NpcController.HasToMove)
+            {
                 return;
             }
 

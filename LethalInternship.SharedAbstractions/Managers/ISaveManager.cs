@@ -7,6 +7,5 @@ namespace LethalInternship.SharedAbstractions.Managers
         GameObject ManagerGameObject { get; }
 
         void SavePluginInfos();
-        void SyncCurrentValuesServerRpc(ulong clientId);
     }
 }

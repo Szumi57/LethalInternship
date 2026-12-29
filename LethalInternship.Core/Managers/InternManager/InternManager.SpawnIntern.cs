@@ -597,8 +597,9 @@ namespace LethalInternship.Core.Managers
             {
                 yield break;
             }
-            yield return new WaitForSeconds(2f);
+            yield return new WaitForSeconds(1f);
 
+            Debug.Log($"try to load");
             List<IInternIdentity> identitiesToLateSpawn = new List<IInternIdentity>();
             foreach (var identity in IdentityManager.Instance.GetIdentitiesSpawned())
             {
@@ -609,6 +610,7 @@ namespace LethalInternship.Core.Managers
                 }
                 identitiesToLateSpawn.Add(identity);
             }
+            Debug.Log($"Count {identitiesToLateSpawn.Count}");
 
             foreach (IInternIdentity identity in identitiesToLateSpawn)
             {

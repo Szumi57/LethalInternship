@@ -47,6 +47,8 @@ namespace LethalInternship.Core.Managers
 
             PluginLoggerHook.LogDebug?.Invoke($"Recreate identities for {configIdentityNetworkSerializable.ConfigIdentities.Length} interns");
             IdentityManager.Instance.InitIdentities(configIdentityNetworkSerializable.ConfigIdentities.ToArray());
+
+            SaveManager.Instance.LoadData();
         }
 
         #endregion

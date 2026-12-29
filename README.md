@@ -21,8 +21,8 @@ These passionate workers are available in a new section of your shop.
 <br/>Buy them in space or on the moon and they will be delivered to you like regular items with the dropship.
 <br/>
 <br/>**They do not return to the ship**
-<br/>In fact, they are not authorized to get too close to the ship and will drop the items near it,
-<br/>you will then just need to pick up the objects and bring them back inside.
+<br/>Interns will follow the player into the ship when it's time to leave the moon. 
+<br/>Make sure they board before taking off, otherwise they will be left behind and die on the moon.
 <br/>
 <br/>**They always follow you**
 <br/>Or at least try to follow you, or another player.

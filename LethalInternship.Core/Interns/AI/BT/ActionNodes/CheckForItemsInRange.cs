@@ -18,6 +18,11 @@ namespace LethalInternship.Core.Interns.AI.BT.ActionNodes
 
         public BehaviourTreeStatus Action(BTContext context)
         {
+            if (InternManager.Instance.CanSellInCurrentMoon())
+            {
+                return BehaviourTreeStatus.Failure;
+            }
+
             InternAI ai = context.InternAI;
             context.ForcePickup = false;
 

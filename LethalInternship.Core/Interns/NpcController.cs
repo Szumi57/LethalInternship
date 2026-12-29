@@ -1180,16 +1180,13 @@ namespace LethalInternship.Core.Interns
         /// </summary>
         private void UpdateSinkingEffects()
         {
-            StartOfRound instanceSOR = StartOfRound.Instance;
-
-            if (Npc.sinkingValue > 0)
+            if (Npc.sinkingValue > 0
+                && InternAIController.IsClientOwnerOfIntern())
             {
-                Npc.meshContainer.position = Vector3.Lerp(Npc.transform.position, Npc.transform.position - Vector3.up * 2.8f, instanceSOR.playerSinkingCurve.Evaluate(Npc.sinkingValue));
+                Npc.meshContainer.position = Vector3.Lerp(Npc.transform.position,
+                                                          Npc.transform.position - Vector3.up * 2.8f,
+                                                          StartOfRound.Instance.playerSinkingCurve.Evaluate(Npc.sinkingValue));
             }
-            //else
-            //{
-            //    Npc.meshContainer.position = Npc.transform.position;
-            //}
 
             if (Npc.isSinking && !Npc.inSpecialInteractAnimation && Npc.inAnimationWithEnemy == null)
             {
@@ -1206,6 +1203,16 @@ namespace LethalInternship.Core.Interns
                 occludeAudioComponent.overridingLowPass = true;
                 occludeAudioComponent.lowPassOverride = 600f;
                 Npc.waterBubblesAudio.volume = Mathf.Clamp(Npc.currentVoiceChatAudioSource.volume, 0f, 1f);
+            }
+            else if (Npc.waterBubblesAudio.volume > 0f
+                    && Npc.sinkingValue < 0.70f
+                    && Npc.sinkingValue > 0.68f)
+            {
+                Npc.voiceMuffledByEnemy = false;
+                Npc.statusEffectAudio.volume = 1f;
+                Npc.waterBubblesAudio.volume = 0f;
+                Npc.waterBubblesAudio.Stop();
+                occludeAudioComponent.overridingLowPass = false;
             }
         }
         /// <summary>
@@ -1586,6 +1593,8 @@ namespace LethalInternship.Core.Interns
 
         #endregion
 
+        private float syncPosTimer;
+        private const float syncPosTimerInterval = 0.35f;
         /// <summary>
         /// LateUpdate called from <see cref="PlayerControllerBPatch.LateUpdate_PreFix"><c>PlayerControllerBPatch.LateUpdate_PreFix</c></see> 
         /// instead of the real LateUpdate from <c>PlayerControllerB</c>.
@@ -1665,6 +1674,8 @@ namespace LethalInternship.Core.Interns
             if (!InternAIController.IsClientOwnerOfIntern())
                 return;
 
+            syncPosTimer += Time.deltaTime;
+
             //
             InternRotationAndLookUpdate();
 
@@ -1673,7 +1684,9 @@ namespace LethalInternship.Core.Interns
                 if (GameNetworkManager.Instance != null)
                 {
                     float distMaxBeforeUpdating;
-                    if (Npc.inSpecialInteractAnimation)
+                    if (Npc.inSpecialInteractAnimation
+                        || StartOfRound.Instance.shipIsLeaving
+                        || !StartOfRound.Instance.shipHasLanded)
                     {
                         distMaxBeforeUpdating = 0.06f;
                     }
@@ -1686,10 +1699,10 @@ namespace LethalInternship.Core.Interns
                         distMaxBeforeUpdating = 0.24f;
                     }
 
-                    if ((Npc.oldPlayerPosition - Npc.transform.localPosition).sqrMagnitude > distMaxBeforeUpdating * distMaxBeforeUpdating
-                        || UpdatePositionForNewlyJoinedClient)
+                    if (syncPosTimer >= syncPosTimerInterval
+                        || (Npc.oldPlayerPosition - Npc.transform.position).sqrMagnitude > distMaxBeforeUpdating * distMaxBeforeUpdating)
                     {
-                        UpdatePositionForNewlyJoinedClient = false;
+                        syncPosTimer = 0f;
                         if (!Npc.playersManager.newGameIsLoading)
                         {
                             InternAIController.SyncUpdateInternPosition(Npc.thisPlayerBody.localPosition,
@@ -1698,7 +1711,7 @@ namespace LethalInternship.Core.Interns
                                                                         inShipRoom: Npc.isInHangarShipRoom,
                                                                         Npc.isExhausted,
                                                                         IsTouchingGround);
-                            Npc.serverPlayerPosition = Npc.transform.localPosition;
+                            Npc.serverPlayerPosition = Npc.transform.position;
                             Npc.oldPlayerPosition = Npc.serverPlayerPosition;
                         }
                     }

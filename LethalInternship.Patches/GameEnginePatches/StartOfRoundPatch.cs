@@ -448,9 +448,7 @@ namespace LethalInternship.Patches.GameEnginePatches
         [HarmonyPostfix]
         static void LateUpdate_PostFix(StartOfRound __instance)
         {
-            if (!__instance.inShipPhase
-                && __instance.shipDoorsEnabled
-                && !__instance.suckingPlayersOutOfShip)
+            if (!__instance.suckingPlayersOutOfShip)
             {
                 InternManagerProvider.Instance.SetInternsInElevatorLateUpdate(Time.deltaTime);
             }

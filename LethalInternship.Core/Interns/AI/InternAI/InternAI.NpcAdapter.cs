@@ -515,7 +515,6 @@ namespace LethalInternship.Core.Interns.AI
             NpcController.Npc.isSinking = false;
             NpcController.Npc.statusEffectAudio.volume = 0f;
             NpcController.Npc.statusEffectAudio.Stop();
-            NpcController.Npc.voiceMuffledByEnemy = false;
             NpcController.Npc.sourcesCausingSinking = 0;
             NpcController.Npc.isMovementHindered = 0;
             NpcController.Npc.hinderedMultiplier = 1f;

@@ -1,7 +1,18 @@
 # Changelog
 
-## 0.25.0 [Alpha] - 2026--
+## 0.25.0 [Alpha] - 2026-12-29
+### Added 
+- **Major change:** Interns no longer despawn when leaving a moon. You now have to wait for them to return to the ship, otherwise they will be left behind and die when the ship takes off.
+- You can now bring interns to the Company Building and order them to sell items.
+### Changed
+- Reworked the UI (again!), with a focus on making commands and their purpose clearer through the use of icons.
+- Completely rewritten the navigation system. Interns now attempt to navigate directly to items without scanning the entire map first. This makes navigation faster, but they may start moving before realizing that an item is unreachable.
+- Interns now flee from turrets.
+- Interns can no longer drown and will stay afloat while swimming.
+- Interns can no longer die in quicksand. They will sink only up to their neck.
 ### Fixed
+- Fixed an issue where Butlers would not chase interns.
+- Various fixes and improvements to intern movement.
 
 ## 0.24.4 [Alpha] - 2026-11-07
 ### Fixed

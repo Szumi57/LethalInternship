@@ -285,6 +285,7 @@ namespace LethalInternship
             }
 
             // Game engine
+            _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.AudioReverbTriggerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.DebugPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.GameNetworkManagerPatch"));
             _harmony.PatchAll(patchesAssembly.GetType("LethalInternship.Patches.GameEnginePatches.HUDManagerPatch"));

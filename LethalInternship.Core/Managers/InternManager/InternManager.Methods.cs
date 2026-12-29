@@ -642,12 +642,17 @@ namespace LethalInternship.Core.Managers
 
         public bool CanSellInCurrentMoon()
         {
-            return IsCurrentMoonCompanyMoon();
+            return IsCurrentMoonCompanyMoon() || IsCurrentMoonGaletryWesleyMoon();
         }
 
         public bool IsCurrentMoonCompanyMoon()
         {
             return StartOfRound.Instance.currentLevel.levelID == Const.COMPANY_BUILDING_MOON_ID;
+        }
+
+        private bool IsCurrentMoonGaletryWesleyMoon()
+        {
+            return StartOfRound.Instance.currentLevel.levelID == Const.GALETRY_MOON_ID;
         }
 
         public EntranceTeleport[] GetEntrancesTeleports()
