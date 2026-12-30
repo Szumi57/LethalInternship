@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1 [Alpha] - 2026-12-31
+### Hotfix
+- Fix compat with the mod Lategame Upgrades, thanks Vegalus (issue [#128](https://github.com/Szumi57/LethalInternship/issues/128))
+
 ## 0.25.0 [Alpha] - 2026-12-29
 ### Added 
 - **Major change:** Interns no longer despawn when leaving a moon. You now have to wait for them to return to the ship, otherwise they will be left behind and die when the ship takes off.
