@@ -11,6 +11,9 @@ namespace LethalInternship.Patches.GameEnginePatches
         [HarmonyPrefix]
         public static bool ChangeAudioReverbForPlayer_Prefix(PlayerControllerB pScript)
         {
+            if (!InternManagerProvider.IsReady)
+                return true;
+
             return !InternManagerProvider.Instance.IsPlayerIntern(pScript);
         }
     }

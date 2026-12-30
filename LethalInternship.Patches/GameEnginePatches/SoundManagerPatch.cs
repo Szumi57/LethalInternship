@@ -26,6 +26,9 @@ namespace LethalInternship.Patches.GameEnginePatches
         [HarmonyPrefix]
         static bool SetPlayerPitch_PreFix(int playerObjNum)
         {
+            if (!InternManagerProvider.IsReady)
+                return true;
+
             IInternAI? internAI = InternManagerProvider.Instance.GetInternAI(playerObjNum);
             if (internAI != null)
             {
