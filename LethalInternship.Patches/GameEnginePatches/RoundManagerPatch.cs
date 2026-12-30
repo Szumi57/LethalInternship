@@ -136,7 +136,7 @@ namespace LethalInternship.Patches.GameEnginePatches
                     new CodeInstruction(OpCodes.Ldloc_S, 9),
                     new CodeInstruction(OpCodes.Ldelem_Ref),
                     new CodeInstruction(OpCodes.Call, PatchesUtil.IsGrabbableObjectPropsOfInternMethod),
-                    new CodeInstruction(OpCodes.Brtrue_S, codes[247].labels[0]), // Label19 loop array of grabbable objects add i++
+                    new CodeInstruction(OpCodes.Brtrue_S, codes[startIndex+46].labels[0]), // Label19 loop array of grabbable objects add i++
                 };
                 codes.InsertRange(startIndex, codesToAdd);
 
